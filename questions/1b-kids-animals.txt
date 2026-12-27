@@ -1,0 +1,13 @@
+# Kids Animals
+Name an animal that lives in the ocean | Shark 32 | Dolphin 24 | Whale 20 | Octopus 12 | Starfish 7 | Crab 5
+Name an animal you would find on a farm | Cow 35 | Pig 22 | Chicken 18 | Horse 13 | Sheep 8 | Goat 4
+Name an animal that is really slow | Turtle 40 | Snail 31 | Sloth 21 | Worm 8
+Name an animal that is really fast | Cheetah 44 | Horse 21 | Rabbit 15 | Dog 11 | Ostrich 9
+Name an animal that comes out at night | Owl 36 | Bat 27 | Raccoon 19 | Skunk 9 | Fox 9
+Name an animal with stripes or spots | Zebra 33 | Tiger 26 | Leopard 16 | Giraffe 13 | Ladybug 7 | Skunk 5
+Name something dogs love to do | Play fetch 34 | Go for walks 24 | Eat 17 | Chew things 12 | Sleep 7 | Bark 6
+Name something cats do all day | Sleep 41 | Scratch things 20 | Chase mice 16 | Purr 13 | Ignore you 10
+Name a bug that kids think is gross | Spider 33 | Cockroach 24 | Worm 17 | Fly 14 | Centipede 12
+Name an animal you would not want in your house | Skunk 29 | Snake 26 | Bear 18 | Rat 14 | Lion 8 | Elephant 5
+Name a dinosaur | T. rex 46 | Triceratops 22 | Stegosaurus 14 | Velociraptor 12 | Brachiosaurus 6
+Name an animal that can fly | Bird 38 | Bat 22 | Butterfly 17 | Bee 14 | Dragonfly 9

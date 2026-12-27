@@ -1,0 +1,13 @@
+# Grown-ups Food and Drink
+Name something people order at a bar | Beer 36 | Wine 21 | Shots 17 | Margarita 14 | Rum and Coke 12
+Name a food people eat for a hangover | Greasy breakfast 31 | Pizza 24 | Burger 19 | Fries 14 | Soup 12
+Name something at the back of your fridge | Old leftovers 34 | Mustard 20 | Pickles 18 | Something mouldy 16 | Hot sauce 12
+Name a food you should not eat on a date | Spaghetti 27 | Ribs 24 | Garlic bread 22 | Onions 15 | Beans 12
+Name something people do at a buffet | Overeat 35 | Go back for more 23 | Start with dessert 16 | Sneak food out 15 | Pile their plate 11
+Name something you say you will only have one of | Drink 30 | Chip 25 | Cookie 20 | Chocolate 16 | Slice of pizza 9
+Name something people do when the bill comes | Grab their wallet 28 | Go to the bathroom 24 | Split it 20 | Complain 15 | Check it twice 13
+Name something you find at every barbecue | Burgers 29 | Beer 25 | Hot dogs 18 | Potato salad 16 | Flies 12
+Name a pizza topping people argue about | Pineapple 45 | Anchovies 24 | Olives 13 | Mushrooms 11 | Onions 7
+Name something people do before a big diet starts | Eat everything 34 | Buy vegetables 20 | Weigh themselves 18 | Tell everyone 16 | Buy gym clothes 12
+Name something you always burn | Toast 34 | Garlic 19 | Rice 18 | Cookies 16 | Your tongue 13
+Name something people pretend to know about | Wine 37 | Politics 22 | Sports 16 | Cars 14 | Cooking 11

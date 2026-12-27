@@ -41,14 +41,19 @@ function loadPacks() {
 
 // ---------- Game state ----------
 const freshRound = () => ({
-  phase: 'lobby',      // lobby, ready, faceoff, play, steal, over, winner
+  phase: 'lobby',      // lobby, ready, faceoff, play, steal, over, fast, winner
   pack: null, packTitle: '', question: null, showQuestion: false,
   revealed: [], strikes: 0, bank: 0, mult: 1,
-  armed: false, buzz: null, control: null, stealResult: null, awarded: null,
+  armed: false, buzz: null, control: null, stealResult: null, awarded: null, fast: null,
 });
 let game = {
   teams: [{ name: 'Naughty', score: 0 }, { name: 'Nice', score: 0 }],
-  played: [], ...freshRound(),
+  played: [], auto: true, rounds: 4, round: 0, roundDone: false, nextPack: null, ...freshRound(),
+};
+// What survives from one question to the next.
+const keep = () => {
+  const { teams, played, auto, rounds, round, roundDone, nextPack } = game;
+  return { teams, played, auto, rounds, round, roundDone, nextPack };
 };
 try { game = { ...game, ...JSON.parse(fs.readFileSync(SAVE, 'utf8')), armed: false }; } catch { /* first run */ }
 
@@ -65,12 +70,83 @@ const lanAddresses = () => {
   return found.sort((a, b) => rank(a) - rank(b)).map(x => x.ip);
 };
 
+// ---------- Fast Money ----------
+// Two players, the same five questions. Stages for each player: ready, run (clock going), stop, show
+// (host reveals one at a time), then "between" after player 1 or "done" after player 2.
+const FAST_SECONDS = [20, 25];
+const FAST_TARGET = 200;
+// shown[p] counts reveal steps: odd = answer just shown, even = its points are shown too.
+const fastTotal = f => f.picks.reduce((sum, list, p) =>
+  sum + list.reduce((n, a, i) => n + (a && f.shown[p] >= i * 2 + 2 ? a.points : 0), 0), 0);
+function publicFast() {
+  const f = game.fast;
+  if (!f) return null;
+  // Player 1's answers are covered up while player 2 is playing.
+  const covered = f.player === 1 && ['ready', 'run', 'stop'].includes(f.stage);
+  return {
+    team: f.team, player: f.player, stage: f.stage, covered, target: FAST_TARGET, total: fastTotal(f),
+    seconds: FAST_SECONDS[f.player], msLeft: f.stage === 'run' ? Math.max(0, f.endsAt - Date.now()) : null,
+    rows: f.qs.map((q, i) => ({
+      q: !covered && f.shown[0] > i * 2 ? q.q : null,
+      cells: [0, 1].map(p => (covered || f.shown[p] <= i * 2 ? null
+        : { text: f.picks[p][i] ? f.picks[p][i].text : 'No answer', points: f.shown[p] >= i * 2 + 2 ? (f.picks[p][i] ? f.picks[p][i].points : 0) : null })),
+    })),
+  };
+}
+const playedKey = (pack, q) => `${pack}:${q.q}`;
+const unplayed = p => p.questions.filter(q => !game.played.includes(playedKey(p.id, q)));
+const shuffle = list => list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+// Five questions from the current pack. If it runs short, top up from packs for the same crowd
+// (same first character in the file name), and only then repeat questions already played.
+function pickFast() {
+  const packs = loadPacks(), now = game.nextPack || game.pack || (packs[0] && packs[0].id) || '';
+  const own = packs.filter(p => p.id === now), kin = packs.filter(p => p.id !== now && p.id[0] === now[0]);
+  const tagged = (list, fresh) => shuffle(list.flatMap(p => (fresh ? unplayed(p) : p.questions).map(q => ({ ...q, pack: p.id }))));
+  const picked = new Map();
+  for (const q of [...tagged(own, true), ...tagged(kin, true), ...tagged(own), ...tagged(kin), ...tagged(packs)])
+    if (picked.size < 5 && !picked.has(q.q)) picked.set(q.q, q);
+  return [...picked.values()];
+}
+
+// ---------- Automatic steps ----------
+// After every action, plan() says what should happen by itself and when.
+let held = true;               // Wait button, undo, or a restart: nothing moves until the host does something
+let timer = null, planned = null;
+function plan() {
+  const g = game, f = g.fast;
+  if (g.phase === 'fast' && f) {
+    if (f.stage === 'run') return { ms: Math.max(0, f.endsAt - Date.now()), body: { type: 'fastStop', timeUp: true }, silent: true };
+    if (f.stage === 'show' && f.shown[f.player] % 2) return { ms: 1300, body: { type: 'fastShow', points: true }, silent: true };
+  }
+  if (!g.auto || held) return null;
+  const allUp = g.question && g.revealed.length === g.question.answers.length;
+  if (g.phase === 'play' && allUp) return { ms: 2500, body: { type: 'award', team: g.control }, label: 'Giving the points' };
+  if (g.phase === 'steal' && g.stealResult) return { ms: 2500, body: { type: 'award', team: g.stealResult === 'hit' ? other(g.control) : g.control }, label: 'Giving the points' };
+  if (g.phase === 'over' && !allUp) return { ms: 1000, body: { type: 'reveal', index: g.question.answers.findIndex((_, i) => !g.revealed.includes(i)) }, silent: true };
+  if (g.phase === 'over' && g.round >= g.rounds) return { ms: 8000, body: { type: 'fastStart' }, label: 'Fast Money' };
+  if (g.phase === 'over') {
+    const p = loadPacks().find(x => x.id === (g.nextPack || g.pack));
+    return p && unplayed(p).length ? { ms: 7000, body: { type: 'next' }, label: `Round ${g.round + 1}` } : null;
+  }
+  if (g.phase === 'fast' && f.stage === 'done') return { ms: 9000, body: { type: 'winner' }, label: 'Winner screen' };
+  return null;
+}
+function schedule() {
+  clearTimeout(timer);
+  planned = plan();
+  if (!planned) return;
+  planned.at = Date.now() + planned.ms;
+  const { body, silent } = planned;
+  timer = setTimeout(() => { planned = null; act(body, silent); }, planned.ms);
+}
+
 // What the TV and the phones see: hidden answers are never sent to them.
 function publicState() {
   const g = game;
   return {
     phase: g.phase, teams: g.teams, packTitle: g.packTitle, mult: g.mult, strikes: g.strikes,
     bank: g.bank * g.mult, armed: g.armed, buzz: g.buzz, control: g.control, awarded: g.awarded,
+    round: g.round, rounds: g.rounds, auto: g.auto, fast: publicFast(),
     question: g.showQuestion && g.question ? g.question.q : null,
     answers: g.question ? g.question.answers.map((a, i) => (g.revealed.includes(i) ? a : null)) : [],
     buzzers: [0, 1].map(t => [...buzzers.values()].filter(b => b.open > 0 && b.team === t).map(b => b.name)),
@@ -78,7 +154,9 @@ function publicState() {
 }
 const hostState = () => ({
   ...publicState(), full: game.question, revealed: game.revealed, played: game.played, pack: game.pack,
-  stealResult: game.stealResult, canUndo: history.length > 0,
+  stealResult: game.stealResult, canUndo: history.length > 0, nextPack: game.nextPack, held,
+  autoStep: planned && planned.label ? { label: planned.label, ms: Math.max(0, planned.at - Date.now()) } : null,
+  fastFull: game.fast && { qs: game.fast.qs, picks: game.fast.picks, shown: game.fast.shown },
 });
 
 // The address in the QR code. A screen opened over the network already used an address that works,
@@ -116,14 +194,37 @@ function takeBuzz(team, name) {
   return true;
 }
 
+// A Fast Money action that only works in the given stages.
+function inFast(stages, run) {
+  return body => (game.phase === 'fast' && game.fast && stages.includes(game.fast.stage) ? run(game.fast, body) : false);
+}
+
 const actions = {
   load({ pack, index }) {
     const p = loadPacks().find(x => x.id === pack);
     const question = p && p.questions[index];
     if (!question) return false;
-    const { teams, played, mult } = game;
-    game = { teams, played: [...new Set([...played, `${pack}:${question.q}`])], ...freshRound(), mult, phase: 'ready', pack, packTitle: p.title, question };
+    const base = keep(), { mult } = game;
+    // Swapping the question before anyone won it is still the same round.
+    if (!base.round || base.roundDone) base.round++;
+    const left = base.rounds - base.round;
+    game = {
+      ...base, roundDone: false, nextPack: pack, played: [...new Set([...base.played, playedKey(pack, question)])], ...freshRound(),
+      mult: !base.auto ? mult : left <= 0 ? 3 : left === 1 ? 2 : 1,
+      phase: 'ready', pack, packTitle: p.title, question,
+    };
   },
+  next({ pack }) {
+    const p = loadPacks().find(x => x.id === (pack || game.nextPack || game.pack));
+    const q = p && shuffle(unplayed(p))[0];
+    return q ? actions.load({ pack: p.id, index: p.questions.indexOf(q) }) : false;
+  },
+  pack({ pack }) { if (!loadPacks().some(p => p.id === pack)) return false; game.nextPack = pack; },
+  settings({ auto, rounds }) {
+    if (typeof auto === 'boolean') game.auto = auto;
+    if ([3, 4, 5, 6].includes(rounds)) game.rounds = rounds;
+  },
+  hold() {},
   open() {
     if (!game.question || !['ready', 'faceoff'].includes(game.phase)) return false;
     Object.assign(game, { phase: 'faceoff', showQuestion: true, armed: true, buzz: null });
@@ -165,33 +266,85 @@ const actions = {
     if (!isTeam(team) || !game.question || game.phase === 'over') return false;
     const points = game.bank * game.mult;
     game.teams[team].score += points;
-    Object.assign(game, { phase: 'over', awarded: { team, points }, armed: false });
+    Object.assign(game, { phase: 'over', awarded: { team, points }, armed: false, roundDone: true });
     fx('award', { team });
   },
   mult({ value }) { if (![1, 2, 3].includes(value) || game.phase === 'over') return false; game.mult = value; },
   name({ team, name }) { if (!isTeam(team)) return false; game.teams[team].name = String(name).trim().slice(0, 18) || `Team ${team + 1}`; },
   score({ team, delta }) { if (!isTeam(team) || !Number.isFinite(delta)) return false; game.teams[team].score = Math.max(0, game.teams[team].score + delta); },
-  lobby() { game = { teams: game.teams, played: game.played, ...freshRound() }; },
+  lobby() { game = { ...keep(), ...freshRound() }; },
   winner() {
     game.phase = 'winner'; game.armed = false;
     fx('winner');
   },
-  newGame() { game = { teams: game.teams.map(t => ({ name: t.name, score: 0 })), played: game.played, ...freshRound() }; },
+  newGame() { game = { ...keep(), round: 0, roundDone: false, teams: game.teams.map(t => ({ name: t.name, score: 0 })), ...freshRound() }; },
+
+  // Also used to swap in five new questions before the clock starts.
+  fastStart() {
+    if (game.fast && !(game.fast.stage === 'ready' && game.fast.player === 0) && game.phase === 'fast') return false;
+    const qs = pickFast();
+    if (qs.length < 5) return false;
+    const [a, b] = game.teams, team = game.phase === 'fast' ? game.fast.team : b.score > a.score ? 1 : 0;
+    game = {
+      ...keep(), ...freshRound(), phase: 'fast', played: [...new Set([...game.played, ...qs.map(q => playedKey(q.pack, q))])],
+      fast: { qs, team, player: 0, stage: 'ready', endsAt: 0, picks: [Array(5).fill(null), Array(5).fill(null)], shown: [0, 0] },
+    };
+    fx('open');
+  },
+  fastTeam: inFast(['ready'], (f, { team }) => { if (!isTeam(team) || f.player) return false; f.team = team; }),
+  fastGo: inFast(['ready'], f => { f.stage = 'run'; f.endsAt = Date.now() + FAST_SECONDS[f.player] * 1000; fx('open'); }),
+  fastStop: inFast(['run'], (f, { timeUp }) => { f.stage = 'stop'; if (timeUp) fx('timeUp'); }),
+  // index = which survey answer they said, or text for one that is not in the survey (0 points), or neither to clear.
+  fastPick: inFast(['run', 'stop'], (f, { i, index, text }) => {
+    const q = f.qs[i];
+    if (!q) return false;
+    const said = String(text || '').trim().slice(0, 30);
+    if (said) index = q.answers.findIndex(a => a.text.toLowerCase() === said.toLowerCase());
+    const hit = Number.isInteger(index) ? q.answers[index] : null;
+    const pick = hit ? { text: hit.text, points: hit.points } : said ? { text: said, points: 0 } : null;
+    const first = f.player === 1 && f.picks[0][i];
+    if (pick && first && first.text.toLowerCase() === pick.text.toLowerCase()) { fx('duplicate'); return false; }
+    f.picks[f.player][i] = pick;
+  }),
+  fastShow: inFast(['stop', 'show'], (f, { points }) => {
+    const p = f.player;
+    if (f.shown[p] % 2 && !points) return false;     // its points are already on the way
+    f.stage = 'show';
+    const n = ++f.shown[p];
+    if (n % 2) return fx('fastAnswer');
+    const pick = f.picks[p][n / 2 - 1];
+    fx('fastPoints', { zero: !pick || !pick.points });
+    if (n < 10) return;
+    f.stage = p ? 'done' : 'between';
+    if (p) fx('fastDone', { win: fastTotal(f) >= FAST_TARGET });
+  }),
+  fastNext: inFast(['between'], f => { f.player = 1; f.stage = 'ready'; }),
   clearPlayed() { game.played = []; },
 };
 
-function act(body) {
+const NO_UNDO = ['pack', 'settings', 'hold'];                     // not steps in the game
+const KEEP_HOLD = [...NO_UNDO, 'name', 'score', 'mult'];          // fixing something does not restart the game
+
+// silent: an automatic step that Undo should skip over.
+function act(body, silent = false) {
   if (body.type === 'buzz') return isTeam(body.team) && takeBuzz(body.team, '');
   if (body.type === 'undo') {
     if (!history.length) return false;
-    game = { ...JSON.parse(history.pop()), armed: false };
+    const { auto, rounds, nextPack } = game;
+    game = { ...JSON.parse(history.pop()), armed: false, auto, rounds, nextPack };
+    held = true;
   } else {
     if (!Object.prototype.hasOwnProperty.call(actions, body.type)) return false;
     const before = JSON.stringify(game);
     if (actions[body.type](body) === false) return false;
-    history.push(before);
-    if (history.length > 60) history.shift();
+    if (!silent && !NO_UNDO.includes(body.type)) {
+      history.push(before);
+      if (history.length > 60) history.shift();
+    }
+    if (body.type === 'hold') held = !!body.on;
+    else if (!KEEP_HOLD.includes(body.type)) held = false;
   }
+  schedule();
   save(); push();
   return true;
 }
@@ -318,6 +471,7 @@ ${madeUpPin ? `No HOST_PIN was set, so this run uses host PIN ${PIN}` : 'Host PI
 `);
 });
 server.listen(port, '0.0.0.0');
+schedule();     // a Fast Money clock may have been running when the server stopped
 
 // Docker stops containers with SIGTERM. Finish the save, then leave.
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {

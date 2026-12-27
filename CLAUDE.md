@@ -1,6 +1,6 @@
 # Family Showdown
 Local party game. Plain Node (no dependencies), plain HTML/CSS/JS, no build step. Must work with no internet.
-- `server.js`: all game rules and state (`actions`), live updates over Server-Sent Events, saves to `saved-game.json`.
+- `server.js`: all game rules and state (`actions`), automatic steps (`plan`), Fast Money (`fast*`), live updates over Server-Sent Events, saves to `saved-game.json`.
 - `public/host.html`: host controls and soundboard. Shows answers, so only served to localhost or after the host PIN (`HOST_PIN`, `public/login.html`).
 - `public/board.html`: TV screen. `public/buzz.html`: phone buzzer. Neither may ever be sent hidden answers.
 - `public/sounds.js`: synthesized sounds (Web Audio). `public/common.js`: shared helpers. `public/qrcode.js`: third-party library (MIT).

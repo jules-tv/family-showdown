@@ -47,6 +47,10 @@ const Sound = (() => {
     boing() { note(160, 0, .5, { type: 'sine', vol: .6, to: 620 }); note(620, .25, .35, { type: 'sine', vol: .3, to: 240 }); },
     ohno() { note(620, 0, .9, { type: 'triangle', vol: .45, to: 130 }); },
     tick() { for (let i = 0; i < 10; i++) note(i % 2 ? 700 : 950, i * .5, .06, { type: 'square', vol: .22 }); note(180, 5, .7, { type: 'sawtooth', vol: .35 }); },
+    tock() { note(900, 0, .05, { type: 'square', vol: .16 }); },
+    blip() { note(520, 0, .1, { vol: .3 }); note(780, .1, .16, { vol: .3 }); },
+    timeUp() { [0, .22, .44].forEach(at => note(240, at, .18, { type: 'sawtooth', vol: .35 })); },
+    duplicate() { [0, .25].forEach(at => { note(150, at, .2, { type: 'square', vol: .35 }); note(158, at, .2, { type: 'square', vol: .3 }); }); },
     // An original little opening tune.
     theme() {
       const lead = [392, 523, 659, 523, 587, 698, 587, 0, 440, 587, 698, 587, 659, 784, 1046, 1046];

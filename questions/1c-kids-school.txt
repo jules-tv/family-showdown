@@ -1,0 +1,13 @@
+# Kids School
+Name a favourite subject at school | Gym 34 | Art 25 | Math 16 | Science 14 | Music 11
+Name something on your teacher's desk | Computer 27 | Papers 22 | Pens 19 | An apple 14 | Coffee 11 | Stapler 7
+Name something kids do at recess | Play tag 32 | Play soccer 24 | Swing 17 | Talk with friends 15 | Skip rope 12
+Name an excuse for not doing your homework | The dog ate it 37 | Forgot it 27 | Lost it 16 | Was sick 12 | Too busy 8
+Name something teachers say all the time | Be quiet 35 | Sit down 24 | Line up 16 | Pay attention 15 | Raise your hand 10
+Name something in a pencil case | Pencil 33 | Eraser 25 | Markers 18 | Glue stick 11 | Scissors 8 | Ruler 5
+Name a reason to get sent to the principal | Fighting 38 | Talking back 23 | Being late 15 | Swearing 14 | Throwing food 10
+Name something you see on a school bus | Kids 31 | Driver 26 | Seats 19 | Backpacks 14 | Old gum 10
+Name a place kids go on a field trip | Zoo 31 | Museum 28 | Farm 17 | Science centre 14 | Swimming pool 10
+Name something you trade at lunch | Cookies 32 | Chips 26 | Fruit snacks 20 | Juice box 13 | Sandwich 9
+Name the best thing about summer break | No school 38 | Swimming 24 | Sleeping in 18 | Seeing friends 11 | Going on a trip 9
+Name something kids do when class is boring | Draw 33 | Daydream 24 | Talk 18 | Look at the clock 14 | Fall asleep 11

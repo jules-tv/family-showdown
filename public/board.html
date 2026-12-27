@@ -38,6 +38,18 @@ main{padding:9vh 2.4vw 3vh;display:flex;flex-direction:column;gap:2.4vh}
 #url{font-size:2vw;text-align:center;margin-top:2vh}
 .lobby #cover{display:grid}.winner #cover{display:grid;grid-template-columns:1fr;text-align:center}.winner #cover aside{display:none}
 .winner.g #cover{background:var(--green)}.winner #cover h1{font-size:13vw}
+#fast{position:fixed;inset:0;z-index:2;display:none;background:var(--ink);color:#fff;padding:9vh 4vw 3vh;grid-template-rows:auto minmax(0,1fr) auto;gap:2vh}
+.fast #fast{display:grid}
+#fast header{display:flex;justify-content:space-between;align-items:center;gap:2vw}#fast h1{font-size:5vw;color:var(--gold);line-height:1}
+#fwho{font-size:2.4vw;margin-top:1vh}
+#clock{font-size:6vw;font-weight:800;width:10vw;height:10vw;max-height:18vh;border-radius:1vw;display:grid;place-items:center;background:var(--red);font-variant-numeric:tabular-nums}
+#rows{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));gap:1.3vh}
+.fr{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:1vw}
+.fr p{display:flex;align-items:center;font-size:1.75vw;line-height:1.1}
+.fc{background:#ffffff14;border-radius:.8vw;display:flex;align-items:center;justify-content:space-between;overflow:hidden;font-size:2.2vw;font-weight:800;padding-left:1.2vw;gap:1vw}
+.fc.said{background:var(--snow);color:var(--ink)}.fc em{font-style:normal;align-self:stretch;width:5vw;flex:none;display:grid;place-items:center;font-size:2.6vw}
+.fc.pts em{background:var(--gold);color:var(--ink)}.fc.pts.zero em{background:var(--red);color:#fff}
+#ftot{display:flex;justify-content:space-between;align-items:center;font-size:3vw}#ftot b{font-size:5vw;color:var(--gold);font-weight:800}
 #off{position:fixed;bottom:0;left:0;right:0;background:var(--ink);color:#fff;text-align:center;padding:1vh;z-index:10}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#x.go{animation:x 1.4s!important}}
 </style></head><body class="lobby">
@@ -47,6 +59,7 @@ main{padding:9vh 2.4vw 3vh;display:flex;flex-direction:column;gap:2.4vh}
 <div id="foot"><div id="bank"></div><div id="marks"></div><div id="pack"></div></div></main>
 <section class="team" id="t1"><h2></h2><b>0</b><span></span></section>
 <div id="cover"><div><h1 id="big"></h1><p id="sub"></p></div><aside><div id="qr"></div><div id="url"></div></aside></div>
+<div id="fast"><header><div><h1>Fast Money</h1><p id="fwho"></p></div><div id="clock"></div></header><div id="rows"></div><div id="ftot"><span id="fmsg"></span><span>Total <b id="fsum">0</b></span></div></div>
 <div id="x"></div><div id="off" hidden>Reconnecting to the game…</div>
 <script src="/qrcode.js"></script><script src="/common.js"></script>
 <script>
@@ -57,11 +70,29 @@ for (let i = 0; i < 16; i++) {
 }
 $('lights').innerHTML = `<path d="${wire}" fill="none" stroke="#241a2e" stroke-width="4"/>${bulbs}`;
 
+let endsAt = null;
+const tickClock = () => { if (endsAt !== null) $('clock').textContent = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)); };
+setInterval(tickClock, 100);
+function drawFast(s) {
+  const f = s.fast;
+  endsAt = f && f.stage === 'run' ? Date.now() + f.msLeft : null;
+  if (!f) return;
+  $('clock').textContent = f.stage === 'ready' ? f.seconds : 0;
+  $('clock').style.visibility = ['ready', 'run', 'stop'].includes(f.stage) ? 'visible' : 'hidden';
+  tickClock();
+  $('fwho').textContent = `${s.teams[f.team].name}, player ${f.player + 1}`;
+  $('rows').innerHTML = f.rows.map(r => `<div class="fr"><p>${r.q ? esc(r.q) : ''}</p>${r.cells.map(c => c
+    ? `<div class="fc said ${c.points === null ? '' : c.points ? 'pts' : 'pts zero'}">${esc(c.text)}<em>${c.points === null ? '' : c.points}</em></div>` : '<div class="fc"></div>').join('')}</div>`).join('');
+  $('fsum').textContent = f.total;
+  $('fmsg').textContent = f.stage === 'done' ? (f.total >= f.target ? 'Fast Money winners!' : `So close! ${f.target - f.total} short`) : `${f.target} points to win`;
+}
+
 let count = -1, lastUrl = '', shown = '';
 function render(s) {
+  drawFast(s);
   const lead = s.teams[0].score === s.teams[1].score ? null : s.teams[0].score > s.teams[1].score ? 0 : 1;
   const active = s.awarded ? s.awarded.team : s.phase === 'steal' ? 1 - s.control : s.control !== null ? s.control : s.buzz ? s.buzz.team : null;
-  document.body.className = [s.phase, active !== null ? 'dim' : '', s.phase === 'winner' && lead === 1 ? 'g' : '', s.phase === 'winner' || s.awarded ? 'party' : ''].join(' ');
+  document.body.className = [s.phase, active !== null ? 'dim' : '', s.phase === 'winner' && lead === 1 ? 'g' : '', s.phase === 'winner' || s.awarded || (s.fast && s.fast.stage === 'done' && s.fast.total >= s.fast.target) ? 'party' : ''].join(' ');
   s.teams.forEach((t, i) => {
     const el = $('t' + i);
     el.querySelector('h2').textContent = t.name;
@@ -69,7 +100,7 @@ function render(s) {
     el.classList.toggle('on', active === i);
     el.querySelector('span').textContent = s.awarded ? `+${s.awarded.points}` : s.phase === 'steal' ? 'Steal it!' : s.phase === 'play' ? 'Playing' : s.buzz && s.buzz.name ? `${s.buzz.name}!` : 'Your answer?';
   });
-  $('q').textContent = s.question || (s.phase === 'ready' ? 'Hands on your buzzers' : '');
+  $('q').textContent = s.question || (s.phase === 'ready' ? (s.mult > 1 ? `${s.mult === 2 ? 'Double' : 'Triple'} points! ` : '') + 'Hands on your buzzers' : '');
   const key = s.answers.length + '|' + (s.phase === 'ready');
   if (count !== key) {
     count = key;
@@ -83,10 +114,10 @@ function render(s) {
   });
   $('bank').innerHTML = `<small>Up for grabs</small>${s.bank}`;
   $('marks').textContent = '✕'.repeat(s.strikes);
-  $('pack').textContent = s.packTitle + (s.mult > 1 ? `, ${s.mult === 2 ? 'double' : 'triple'} points` : '');
+  $('pack').textContent = (s.auto && s.round ? `Round ${s.round}${s.round <= s.rounds ? ` of ${s.rounds}` : ''}, ` : '') + s.packTitle + (s.mult > 1 ? `, ${s.mult === 2 ? 'double' : 'triple'} points` : '');
   if (s.phase === 'winner') {
     $('big').textContent = lead === null ? "It's a tie!" : `${s.teams[lead].name} wins!`;
-    $('sub').textContent = `${s.teams[0].name} ${s.teams[0].score}, ${s.teams[1].name} ${s.teams[1].score}`;
+    $('sub').textContent = `${s.teams[0].name} ${s.teams[0].score}, ${s.teams[1].name} ${s.teams[1].score}` + (s.fast && s.fast.stage === 'done' ? `. Fast Money: ${s.fast.total} points${s.fast.total >= s.fast.target ? ', a win!' : ''}` : '');
   } else {
     $('big').textContent = 'Family Showdown';
     const n = s.buzzers[0].length + s.buzzers[1].length;

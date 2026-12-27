@@ -1,0 +1,13 @@
+# Kids Food
+Name a vegetable kids do not like | Broccoli 36 | Brussels sprouts 25 | Peas 14 | Spinach 13 | Mushrooms 12
+Name a fruit that is good in a smoothie | Strawberry 34 | Banana 29 | Blueberry 16 | Mango 13 | Pineapple 8
+Name something you put on a hamburger | Cheese 32 | Ketchup 26 | Lettuce 16 | Pickles 14 | Tomato 12
+Name something sticky you eat | Honey 26 | Candy floss 22 | Syrup 20 | Caramel 14 | Gum 10 | Marshmallow 8
+Name a food you eat with a spoon | Soup 35 | Cereal 27 | Ice cream 20 | Yogurt 13 | Pudding 5
+Name something you put on toast | Butter 33 | Jam 25 | Peanut butter 21 | Chocolate spread 14 | Honey 7
+Name a snack for after school | Apple 25 | Chips 24 | Cookies 22 | Cheese and crackers 17 | Granola bar 12
+Name something you dip | French fries 34 | Chicken nuggets 27 | Cookies 16 | Chips 14 | Carrots 9
+Name a food that is green | Broccoli 30 | Lettuce 23 | Peas 17 | Grapes 13 | Cucumber 10 | Pickle 7
+Name a topping for an ice cream sundae | Sprinkles 32 | Chocolate sauce 28 | Whipped cream 18 | Cherry 15 | Nuts 7
+Name a food that is really messy | Spaghetti 37 | Tacos 21 | Ribs 16 | Ice cream 15 | Burger 11
+Name something you order at a fast food place | Fries 32 | Burger 27 | Chicken nuggets 21 | Pop 12 | Milkshake 8
