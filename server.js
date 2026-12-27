@@ -48,12 +48,12 @@ const freshRound = () => ({
 });
 let game = {
   teams: [{ name: 'Naughty', score: 0 }, { name: 'Nice', score: 0 }],
-  played: [], auto: true, rounds: 4, round: 0, roundDone: false, nextPack: null, ...freshRound(),
+  played: [], auto: true, rounds: 4, round: 0, roundDone: false, nextPack: null, fastFrom: 'pack', ...freshRound(),
 };
 // What survives from one question to the next.
 const keep = () => {
-  const { teams, played, auto, rounds, round, roundDone, nextPack } = game;
-  return { teams, played, auto, rounds, round, roundDone, nextPack };
+  const { teams, played, auto, rounds, round, roundDone, nextPack, fastFrom } = game;
+  return { teams, played, auto, rounds, round, roundDone, nextPack, fastFrom };
 };
 try { game = { ...game, ...JSON.parse(fs.readFileSync(SAVE, 'utf8')), armed: false }; } catch { /* first run */ }
 
@@ -96,11 +96,16 @@ function publicFast() {
 const playedKey = (pack, q) => `${pack}:${q.q}`;
 const unplayed = p => p.questions.filter(q => !game.played.includes(playedKey(p.id, q)));
 const shuffle = list => list.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-// Five questions from the current pack. If it runs short, top up from packs for the same crowd
+// Five questions. fastFrom is 'kids' or 'adults' (a mix of every pack whose title starts that way) or 'pack'.
+const FROM = ['kids', 'adults', 'pack'];
+const CROWDS = { kids: /^kids/i, adults: /^(grown|adult)/i };
+// For 'pack', use the current pack. If it runs short, top up from packs for the same crowd
 // (same first character in the file name), and only then repeat questions already played.
 function pickFast() {
   const packs = loadPacks(), now = game.nextPack || game.pack || (packs[0] && packs[0].id) || '';
-  const own = packs.filter(p => p.id === now), kin = packs.filter(p => p.id !== now && p.id[0] === now[0]);
+  const crowd = CROWDS[game.fastFrom];
+  const own = packs.filter(p => (crowd ? crowd.test(p.title) : p.id === now));
+  const kin = crowd ? [] : packs.filter(p => p.id !== now && p.id[0] === now[0]);
   const tagged = (list, fresh) => shuffle(list.flatMap(p => (fresh ? unplayed(p) : p.questions).map(q => ({ ...q, pack: p.id }))));
   const picked = new Map();
   for (const q of [...tagged(own, true), ...tagged(kin, true), ...tagged(own), ...tagged(kin), ...tagged(packs)])
@@ -152,9 +157,23 @@ function publicState() {
     buzzers: [0, 1].map(t => [...buzzers.values()].filter(b => b.open > 0 && b.team === t).map(b => b.name)),
   };
 }
+// The speaker's phone gets the questions early, but never an answer that is not on the TV yet.
+function speakerState() {
+  const g = game, f = g.fast;
+  return {
+    ...publicState(),
+    ask: g.question ? g.question.q : null,
+    fastAsk: f && {
+      qs: f.qs.map(q => q.q), done: f.picks[f.player].map(Boolean),
+      // While revealing: the question whose answer is next. Otherwise the first one still open.
+      at: ['stop', 'show'].includes(f.stage) ? Math.min(4, Math.floor(f.shown[f.player] / 2)) : f.picks[f.player].indexOf(null),
+    },
+  };
+}
 const hostState = () => ({
   ...publicState(), full: game.question, revealed: game.revealed, played: game.played, pack: game.pack,
-  stealResult: game.stealResult, canUndo: history.length > 0, nextPack: game.nextPack, held,
+  stealResult: game.stealResult, canUndo: history.length > 0, nextPack: game.nextPack, held, fastFrom: game.fastFrom,
+  speakers: [...streams].filter(x => x.role === 'speaker').length,
   autoStep: planned && planned.label ? { label: planned.label, ms: Math.max(0, planned.at - Date.now()) } : null,
   fastFull: game.fast && { qs: game.fast.qs, picks: game.fast.picks, shown: game.fast.shown },
 });
@@ -175,8 +194,12 @@ function originOf(req) {
 
 const send = (res, event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 function push() {
-  const pub = publicState(), full = hostState();
-  for (const s of streams) send(s.res, 'state', { ...(s.role === 'host' ? full : pub), ...joinInfo(s.origin) });
+  const pub = publicState(), full = hostState(), ask = speakerState();
+  for (const s of streams) {
+    const join = joinInfo(s.origin);
+    if (s.role === 'host') send(s.res, 'state', { ...full, ...join, speakerUrl: `${join.joinUrl}/speaker?key=${SPEAKER_KEY}` });
+    else send(s.res, 'state', { ...(s.role === 'speaker' ? ask : pub), ...join });
+  }
 }
 const fx = (type, extra = {}) => { for (const s of streams) send(s.res, 'fx', { type, ...extra }); };
 const save = () => fs.writeFile(SAVE, JSON.stringify(game), e => { if (e) console.error(`Could not save the game: ${e.message}`); });
@@ -220,7 +243,8 @@ const actions = {
     return q ? actions.load({ pack: p.id, index: p.questions.indexOf(q) }) : false;
   },
   pack({ pack }) { if (!loadPacks().some(p => p.id === pack)) return false; game.nextPack = pack; },
-  settings({ auto, rounds }) {
+  settings({ auto, rounds, fastFrom }) {
+    if (FROM.includes(fastFrom)) game.fastFrom = fastFrom;
     if (typeof auto === 'boolean') game.auto = auto;
     if ([3, 4, 5, 6].includes(rounds)) game.rounds = rounds;
   },
@@ -282,8 +306,10 @@ const actions = {
   // Also used to swap in five new questions before the clock starts.
   fastStart(body) {
     if (game.fast && !(game.fast.stage === 'ready' && game.fast.player === 0) && game.phase === 'fast') return false;
+    const was = game.fastFrom;
+    if (FROM.includes(body.from)) game.fastFrom = body.from;
     const qs = pickFast();
-    if (qs.length < 5) return false;
+    if (qs.length < 5) { game.fastFrom = was; return false; }
     const [a, b] = game.teams, team = isTeam(body.team) ? body.team : game.phase === 'fast' ? game.fast.team : b.score > a.score ? 1 : 0;
     game = {
       ...keep(), ...freshRound(), phase: 'fast', played: [...new Set([...game.played, ...qs.map(q => playedKey(q.pack, q))])],
@@ -330,8 +356,8 @@ function act(body, silent = false) {
   if (body.type === 'buzz') return isTeam(body.team) && takeBuzz(body.team, '');
   if (body.type === 'undo') {
     if (!history.length) return false;
-    const { auto, rounds, nextPack } = game;
-    game = { ...JSON.parse(history.pop()), armed: false, auto, rounds, nextPack };
+    const { auto, rounds, nextPack, fastFrom } = game;
+    game = { ...JSON.parse(history.pop()), armed: false, auto, rounds, nextPack, fastFrom };
     held = true;
   } else {
     if (!Object.prototype.hasOwnProperty.call(actions, body.type)) return false;
@@ -373,13 +399,24 @@ function tryPin(req, pin) {
   return 'wrong';
 }
 
+// The speaker page needs the secret link from the host page, so players can't read questions early.
+// Kept in a file so the link still works after a restart.
+const KEY_FILE = path.join(DATA || __dirname, 'speaker-key.txt');
+let SPEAKER_KEY = '';
+try { SPEAKER_KEY = fs.readFileSync(KEY_FILE, 'utf8').trim(); } catch { /* first run */ }
+if (!/^[a-f0-9]{16}$/.test(SPEAKER_KEY)) {
+  SPEAKER_KEY = crypto.randomBytes(8).toString('hex');
+  try { fs.writeFileSync(KEY_FILE, SPEAKER_KEY); } catch (e) { console.error(`Could not save the speaker link: ${e.message}`); }
+}
+const isSpeaker = url => crypto.timingSafeEqual(digest(url.searchParams.get('key')), digest(SPEAKER_KEY));
+
 const isHost = req => hasPin(req) || isLocal(req);
 const isLocal = req =>
   ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) &&
   /^(localhost|127\.0\.0\.1)(:|$)/.test(req.headers.host || '');
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
-const PAGES = { '/board': 'board.html', '/buzz': 'buzz.html', '/host': 'host.html' };
+const PAGES = { '/board': 'board.html', '/buzz': 'buzz.html', '/host': 'host.html', '/speaker': 'speaker.html' };
 const json = (res, code, data) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(data)); };
 
 const server = http.createServer((req, res) => {
@@ -389,6 +426,7 @@ const server = http.createServer((req, res) => {
   if (p === '/events') {
     const role = url.searchParams.get('role');
     if (role === 'host' && !isHost(req)) return json(res, 403, { error: 'Host controls need the host PIN, or the computer running the game.' });
+    if (role === 'speaker' && !isSpeaker(url)) return json(res, 403, { error: 'Use the speaker link from the host page.' });
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
     req.socket.setNoDelay(true);
     const id = (url.searchParams.get('id') || '').slice(0, 40);
@@ -438,13 +476,14 @@ const server = http.createServer((req, res) => {
 
   if (p === '/packs') return isHost(req) ? json(res, 200, loadPacks()) : json(res, 403, {});
   if (p === '/') { res.writeHead(302, { Location: isHost(req) ? '/host' : '/buzz' }); return res.end(); }
+  if (p === '/speaker' && !isSpeaker(url)) { res.writeHead(302, { Location: '/buzz' }); return res.end(); }
   const needPin = p === '/host' && !isHost(req);
   if (needPin && !PIN) { res.writeHead(302, { Location: '/buzz' }); return res.end(); }
 
   const file = path.join(PUBLIC, needPin ? 'login.html' : PAGES[p] || path.basename(p));
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(data);
   });
 });

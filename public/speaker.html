@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Speaker</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;min-height:100dvh;background:#0b1a4d;color:#fff;font:600 18px/1.3 "Avenir Next",Avenir,Roboto,"Helvetica Neue",Arial,sans-serif;padding:max(16px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;color:#c9d4ff}
+#clock{font-size:44px;line-height:1;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;background:#050b2a;border:3px solid #ffc52e;border-radius:12px;padding:6px 14px}#clock.low{background:#d3202f}
+#clock[hidden]{display:none}
+#cue{background:#ffc52e;color:#241a2e;border-radius:12px;padding:12px 14px;font-weight:700}
+#ask{flex:1;display:flex;flex-direction:column;justify-content:center;font-size:clamp(32px,9.5vw,60px);line-height:1.15;font-weight:800;overflow-wrap:anywhere}
+ol{flex:1;list-style:none;padding:0;display:flex;flex-direction:column;gap:9px}ol[hidden],#ask[hidden]{display:none}
+li{background:#ffffff14;border:3px solid transparent;border-radius:12px;padding:11px 13px;font-size:21px;line-height:1.2}
+li.at{background:#fff;color:#241a2e;border-color:#ffc52e;font-size:26px;font-weight:800}li.done:not(.at){opacity:.45}
+#off{position:fixed;left:0;right:0;bottom:0;background:#d3202f;padding:10px;text-align:center}
+</style></head><body>
+<header><span id="info"></span><span id="clock" hidden></span></header>
+<div id="cue" aria-live="polite"></div><div id="ask"></div><ol id="list" hidden></ol>
+<div id="off" hidden>Reconnecting…</div>
+<script src="/common.js"></script>
+<script>
+let endsAt = null;
+function cue(s) {
+  const T = i => s.teams[i].name, f = s.fast, b = s.buzz;
+  if (s.phase === 'ready') return 'Read this out loud';
+  if (s.phase === 'faceoff') return s.armed ? 'Buzzers are open' : b ? `${T(b.team)}${b.name ? ` (${b.name})` : ''} to answer` : 'Which team plays?';
+  if (s.phase === 'play') return `${T(s.control)} is playing` + (s.strikes ? `, ${s.strikes} strike${s.strikes > 1 ? 's' : ''}` : '');
+  if (s.phase === 'steal') return `${T(1 - s.control)} gets one guess to steal`;
+  if (s.phase === 'over') return `${s.awarded.points} points to ${T(s.awarded.team)}`;
+  if (s.phase === 'fast') return {
+    ready: `${T(f.team)}, player ${f.player + 1}. Wait for the clock.`, run: 'Go! Read them quickly', stop: 'Time! Survey says…', show: 'Survey says…',
+    between: 'Bring in player 2', done: f.total >= f.target ? `${f.total} points. They won!` : `${f.total} points. Not quite!`,
+  }[f.stage];
+  if (s.phase === 'winner') { const [x, y] = s.teams; return x.score === y.score ? "It's a tie!" : `${(x.score > y.score ? x : y).name} wins!`; }
+  return 'Questions will show up here';
+}
+function render(s) {
+  const f = s.phase === 'fast' ? s.fast : null;
+  $('info').textContent = f ? `Fast Money, total ${f.total}` : `${s.auto && s.round ? `Round ${s.round}` : 'Speaker'}${s.mult > 1 ? `, ${s.mult === 2 ? 'double' : 'triple'} points` : ''}`;
+  $('cue').textContent = cue(s);
+  $('ask').hidden = !!f; $('list').hidden = !f;
+  $('ask').textContent = ['lobby', 'winner'].includes(s.phase) ? '' : s.ask || '';
+  if (f) $('list').innerHTML = s.fastAsk.qs.map((q, i) => `<li class="${i === s.fastAsk.at && !['between', 'done'].includes(f.stage) ? 'at' : ''} ${f.stage === 'run' && s.fastAsk.done[i] ? 'done' : ''}">${i + 1}. ${esc(q)}</li>`).join('');
+  endsAt = f && f.stage === 'run' ? Date.now() + f.msLeft : null;
+  $('clock').hidden = !f || !['ready', 'run'].includes(f.stage);
+  if (f) $('clock').textContent = f.seconds;
+  $('clock').classList.remove('low');
+  tick();
+}
+function tick() {
+  if (endsAt === null) return;
+  const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+  $('clock').textContent = left; $('clock').classList.toggle('low', left <= 5);
+}
+setInterval(tick, 100);
+connect({ role: 'speaker', key: new URLSearchParams(location.search).get('key') || '' }, render, null, ok => { $('off').hidden = ok; });
+</script></body></html>

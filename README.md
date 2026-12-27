@@ -35,11 +35,17 @@ https://github.com/jules-tv/family-showdown-docker. There, the host page asks fo
 "Auto rounds" (top left) does step 5. The second-last round is worth double and the last one triple. Click "Wait" to
 pause, or untick it to give points and change questions yourself.
 
+## Speaker's phone
+
+If someone else reads the questions, open the "Speaker" tab and have them scan that QR code. They see each question
+(and all five in Fast Money) but never the answers. Don't show the code to players. To make a new link, stop the game,
+delete `speaker-key.txt` (next to `saved-game.json`) and start it again.
+
 ## Fast Money
 
 Starts after the last round for the team in the lead, or any time from the "Fast Money" tab.
 
-1. Send player 2 out of the room. Click "Start the clock": player 1 has 25 seconds for five questions.
+1. Pick random kids or grown-up questions, or the current pack, then the team. Send player 2 out of the room. Click "Start the clock": player 1 has 25 seconds for five questions.
 2. Read each question and click what they say (or press 1 to 8). Type anything not listed. P passes.
 3. Reveal the answers one by one, then bring in player 2, who gets 30 seconds and can't repeat an answer.
 4. 200 points between them wins. It is a bonus and does not change the team scores.
