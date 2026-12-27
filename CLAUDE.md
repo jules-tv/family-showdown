@@ -5,5 +5,5 @@ Local party game. Plain Node (no dependencies), plain HTML/CSS/JS, no build step
 - `public/board.html`: TV screen. `public/buzz.html`: phone buzzer. Neither may ever be sent hidden answers.
 - `public/sounds.js`: synthesized sounds (Web Audio). `public/common.js`: shared helpers. `public/qrcode.js`: third-party library (MIT).
 - `questions/*.txt`: one pack per file, format in README.md. `DATA_DIR/questions` adds or overrides packs.
-- `Dockerfile`, `.github/workflows/docker.yml`: pushes to main publish `ghcr.io/jules-tv/family-showdown`. This repo is private; the public `family-showdown-docker` repo holds only `compose.yaml` and install steps. Never put source there.
+- `Dockerfile`, `.github/workflows/docker.yml`: pushes to main publish `ghcr.io/jules-tv/family-showdown`. This repo is public, so never commit personal details or a real PIN. The `family-showdown-docker` repo holds `compose.yaml` and install steps.
 Phones load over plain http, so secure-context browser features (wake lock, crypto.randomUUID) are unavailable there.
