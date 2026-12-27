@@ -1,0 +1,17 @@
+# Kids Christmas
+Name something on a Christmas tree | Ornaments 33 | Star 24 | Lights 20 | Candy canes 11 | Tinsel 7 | Angel 5
+Name one of Santa's reindeer | Rudolph 46 | Dasher 16 | Dancer 13 | Blitzen 11 | Comet 8 | Prancer 6
+Name something you use to build a snowman | Snow 30 | Carrot 27 | Sticks 17 | Scarf 11 | Hat 9 | Buttons 6
+Name something kids leave out on Christmas Eve | Cookies 42 | Milk 30 | Carrots for the reindeer 16 | A letter 7 | Stockings 5
+Name something Santa wears | Red suit 31 | Hat 26 | Boots 18 | Belt 13 | Gloves 7 | Glasses 5
+Name something you might find in your stocking | Candy 34 | Small toys 23 | Chocolate 17 | An orange 11 | Socks 9 | Lip balm 6
+Name a Christmas treat | Candy cane 31 | Gingerbread 26 | Sugar cookies 21 | Chocolate 12 | Fudge 6 | Candy apple 4
+Name something an elf does all day | Makes toys 45 | Wraps presents 21 | Helps Santa 15 | Feeds reindeer 10 | Sings 5 | Makes mischief 4
+Name something you wear in the snow | Snow boots 27 | Mittens 25 | Hat 19 | Snow pants 14 | Coat 9 | Scarf 6
+Name a sound you hear at Christmas | Bells 35 | Christmas carols 28 | Ho ho ho 21 | Paper ripping 10 | Laughing 6
+Name something you do on Christmas morning | Open presents 47 | Wake up super early 20 | Check the stockings 13 | Eat breakfast 11 | Hug the family 9
+Name a gift every kid wants | Video games 32 | Lego 21 | Bike 16 | Puppy 13 | Phone 11 | Doll 7
+Name something at the North Pole | Santa 34 | Elves 23 | Snow 17 | Reindeer 14 | Toy workshop 8 | Polar bears 4
+Name a way Santa could get in without a chimney | Front door 38 | Window 27 | Magic 18 | Back door 10 | Garage 7
+Name something red you see at Christmas | Santa's suit 35 | Rudolph's nose 24 | Ornaments 16 | Bows 12 | Stockings 8 | Candy canes 5
+Name something that might make Santa late | Bad weather 33 | Too many cookies 23 | Lost reindeer 17 | Broken sleigh 14 | Traffic in the sky 8 | He slept in 5

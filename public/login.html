@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family Showdown host</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:grid;place-items:center;padding:20px;background:#d3202f;color:#fff;font:500 18px/1.35 "Avenir Next",Avenir,"Helvetica Neue",Arial,sans-serif}
+form{display:grid;gap:16px;width:min(340px,100%);text-align:center}
+h1{font-size:40px;line-height:1}
+label{font-weight:600}
+input,button{font:inherit;border:0;border-radius:12px;padding:16px;width:100%;color:#241a2e}
+input{background:#fffaf0;font-size:26px;text-align:center}
+button{background:#ffc52e;font-weight:700;cursor:pointer}
+a{color:#fff}#msg{min-height:25px;font-weight:600}
+:focus-visible{outline:3px solid #241a2e;outline-offset:2px}
+</style></head><body>
+<form id="f"><h1>Family Showdown</h1><label for="pin">Host PIN</label>
+<input id="pin" type="password" autocomplete="current-password" autofocus required>
+<button>Open host controls</button><p id="msg" role="alert"></p><p><a href="/buzz">I'm a player</a></p></form>
+<script src="/common.js"></script>
+<script>
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  const r = await post('/login', { pin: $('pin').value.trim() });
+  if (r.ok) return location.replace('/host');
+  $('msg').textContent = r.wait ? 'Too many tries. Wait a minute.' : 'That PIN is not right.';
+  $('pin').select();
+};
+</script></body></html>

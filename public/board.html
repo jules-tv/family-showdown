@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Family Showdown board</title>
+<style>
+:root{--red:#d3202f;--green:#0b7a4b;--snow:#fffaf0;--ink:#241a2e;--gold:#ffc52e}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--snow);color:var(--ink);font:700 2vw/1.1 "Avenir Next Condensed","Avenir Next","Arial Narrow",Arial,sans-serif;display:grid;grid-template-columns:19vw 1fr 19vw}
+.team{color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;text-align:center;padding:9vh 1vw 4vh;position:relative;transition:filter .3s}
+#t0{background:var(--red)}#t1{background:var(--green)}
+.team h2{font-size:3.2vw;overflow-wrap:anywhere}
+.team b{font-size:8vw;line-height:.95;font-weight:800;font-variant-numeric:tabular-nums}
+.team span{background:var(--snow);color:var(--ink);border-radius:99px;padding:.8vh 1.4vw;font-size:1.7vw;visibility:hidden}
+.team.on span{visibility:visible}.dim .team:not(.on){filter:brightness(.6)}
+.team.on{animation:pulse .35s 3}@keyframes pulse{50%{filter:brightness(1.6)}}
+main{padding:9vh 2.4vw 3vh;display:flex;flex-direction:column;gap:2.4vh}
+#q{min-height:17vh;display:grid;place-items:center;text-align:center;font-size:3.5vw;font-weight:800;text-wrap:balance}
+#grid{flex:1;display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;gap:1.8vh 1.2vw}
+.tile{perspective:1200px}
+.in{position:relative;height:100%;transform-style:preserve-3d;transition:transform .6s}
+.open .in{transform:rotateX(180deg)}
+.face{position:absolute;inset:0;border-radius:1vw;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;overflow:hidden}
+.shut{background:linear-gradient(90deg,transparent 46%,var(--red) 46% 54%,transparent 54%),var(--ink);justify-content:center}
+.shut i{font-style:normal;background:var(--gold);width:4.6vw;height:4.6vw;border-radius:50%;display:grid;place-items:center;font-size:3vw;font-weight:800}
+.up{background:var(--gold);transform:rotateX(180deg);padding-left:1.4vw;justify-content:space-between;gap:1vw;font-size:2.35vw;font-weight:800}
+.up em{font-style:normal;align-self:stretch;display:grid;place-items:center;background:var(--ink);color:#fff;width:5.2vw;font-size:2.8vw;flex:none}
+#foot{display:flex;justify-content:space-between;align-items:center;height:9vh}
+#bank{font-size:6vh;font-weight:800}#bank small{font-size:2.6vh;margin-right:.6vw}
+#marks{color:var(--red);font-size:7vh;letter-spacing:.1em;font-weight:900}
+#pack{font-size:2.8vh}
+#lights{position:fixed;inset:0 0 auto;width:100%;height:8vh;z-index:3}
+#lights circle{animation:tw 1.6s infinite}@keyframes tw{50%{opacity:.35}}.party #lights circle{animation-duration:.3s}
+#x{position:fixed;inset:0;display:grid;place-items:center;z-index:9;font-size:30vw;font-weight:900;color:var(--red);-webkit-text-stroke:.8vw #fff;pointer-events:none;opacity:0;white-space:nowrap}
+#x.go{animation:x 1.4s}@keyframes x{0%{opacity:0;transform:scale(1.8)}12%,75%{opacity:1;transform:none}100%{opacity:0}}
+#cover{position:fixed;inset:0;z-index:2;background:var(--red);color:#fff;display:none;grid-template-columns:1.2fr 1fr;align-items:center;gap:4vw;padding:12vh 7vw 6vh}
+#cover h1{font-size:9.5vw;line-height:.88;font-weight:800}#cover p{font-size:2.6vw;margin-top:4vh;line-height:1.25}
+#qr{background:#fff;border-radius:1.4vw;padding:1vw;justify-self:center;width:min(30vw,58vh)}#qr svg{display:block;width:100%;height:auto}
+#url{font-size:2vw;text-align:center;margin-top:2vh}
+.lobby #cover{display:grid}.winner #cover{display:grid;grid-template-columns:1fr;text-align:center}.winner #cover aside{display:none}
+.winner.g #cover{background:var(--green)}.winner #cover h1{font-size:13vw}
+#off{position:fixed;bottom:0;left:0;right:0;background:var(--ink);color:#fff;text-align:center;padding:1vh;z-index:10}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#x.go{animation:x 1.4s!important}}
+</style></head><body class="lobby">
+<svg id="lights" viewBox="0 0 1600 80" preserveAspectRatio="none" aria-hidden="true"></svg>
+<section class="team" id="t0"><h2></h2><b>0</b><span></span></section>
+<main><div id="q"></div><div id="grid"></div>
+<div id="foot"><div id="bank"></div><div id="marks"></div><div id="pack"></div></div></main>
+<section class="team" id="t1"><h2></h2><b>0</b><span></span></section>
+<div id="cover"><div><h1 id="big"></h1><p id="sub"></p></div><aside><div id="qr"></div><div id="url"></div></aside></div>
+<div id="x"></div><div id="off" hidden>Reconnecting to the game…</div>
+<script src="/qrcode.js"></script><script src="/common.js"></script>
+<script>
+let wire = 'M0 8', bulbs = '';
+for (let i = 0; i < 16; i++) {
+  wire += ` q50 50 100 0`;
+  [25, 75].forEach((dx, k) => bulbs += `<circle cx="${i * 100 + dx}" cy="38" r="10" fill="${['#ffc52e', '#fff', '#3fb6e8', '#ff8fa3'][(i * 2 + k) % 4]}" stroke="#241a2e" stroke-width="2" style="animation-delay:${-(i * 2 + k) % 5 * .3}s"/>`);
+}
+$('lights').innerHTML = `<path d="${wire}" fill="none" stroke="#241a2e" stroke-width="4"/>${bulbs}`;
+
+let count = -1, lastUrl = '', shown = '';
+function render(s) {
+  const lead = s.teams[0].score === s.teams[1].score ? null : s.teams[0].score > s.teams[1].score ? 0 : 1;
+  const active = s.awarded ? s.awarded.team : s.phase === 'steal' ? 1 - s.control : s.control !== null ? s.control : s.buzz ? s.buzz.team : null;
+  document.body.className = [s.phase, active !== null ? 'dim' : '', s.phase === 'winner' && lead === 1 ? 'g' : '', s.phase === 'winner' || s.awarded ? 'party' : ''].join(' ');
+  s.teams.forEach((t, i) => {
+    const el = $('t' + i);
+    el.querySelector('h2').textContent = t.name;
+    el.querySelector('b').textContent = t.score;
+    el.classList.toggle('on', active === i);
+    el.querySelector('span').textContent = s.awarded ? `+${s.awarded.points}` : s.phase === 'steal' ? 'Steal it!' : s.phase === 'play' ? 'Playing' : s.buzz && s.buzz.name ? `${s.buzz.name}!` : 'Your answer?';
+  });
+  $('q').textContent = s.question || (s.phase === 'ready' ? 'Hands on your buzzers' : '');
+  const key = s.answers.length + '|' + (s.phase === 'ready');
+  if (count !== key) {
+    count = key;
+    $('grid').style.gridTemplateRows = `repeat(${Math.max(3, Math.ceil(s.answers.length / 2))},minmax(0,1fr))`;
+    $('grid').innerHTML = s.answers.map((_, i) => `<div class="tile"><div class="in"><div class="face shut"><i>${i + 1}</i></div><div class="face up"></div></div></div>`).join('');
+  }
+  s.answers.forEach((a, i) => {
+    const tile = $('grid').children[i];
+    if (a) tile.querySelector('.up').innerHTML = `${esc(a.text)}<em>${a.points}</em>`;
+    tile.classList.toggle('open', !!a);
+  });
+  $('bank').innerHTML = `<small>Up for grabs</small>${s.bank}`;
+  $('marks').textContent = '✕'.repeat(s.strikes);
+  $('pack').textContent = s.packTitle + (s.mult > 1 ? `, ${s.mult === 2 ? 'double' : 'triple'} points` : '');
+  if (s.phase === 'winner') {
+    $('big').textContent = lead === null ? "It's a tie!" : `${s.teams[lead].name} wins!`;
+    $('sub').textContent = `${s.teams[0].name} ${s.teams[0].score}, ${s.teams[1].name} ${s.teams[1].score}`;
+  } else {
+    $('big').textContent = 'Family Showdown';
+    const n = s.buzzers[0].length + s.buzzers[1].length;
+    $('sub').textContent = `${s.teams[0].name} against ${s.teams[1].name}. ` + (n ? `${n} buzzer${n > 1 ? 's' : ''} connected.` : 'Scan the code to turn your phone into a buzzer.');
+  }
+  if (s.joinUrl !== lastUrl) { lastUrl = s.joinUrl; $('qr').innerHTML = qrSvg(lastUrl); $('url').textContent = lastUrl.replace(/^https?:\/\//, ''); }
+}
+connect({ role: 'board' }, render, f => {
+  if (f.type !== 'strike') return;
+  const x = $('x'); x.textContent = '✕'.repeat(f.count);
+  x.classList.remove('go'); void x.offsetWidth; x.classList.add('go');
+}, ok => { $('off').hidden = ok; });
+document.addEventListener('dblclick', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+</script></body></html>

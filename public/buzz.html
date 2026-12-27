@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Buzzer</title>
+<style>
+:root{--c:#241a2e;--dark:#120c18}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;touch-action:manipulation;overscroll-behavior:none}
+body{background:var(--c);color:#fff;font:700 18px/1.25 "Avenir Next Condensed","Avenir Next","Roboto Condensed",Arial,sans-serif;user-select:none;-webkit-user-select:none}
+section{height:100%;padding:max(22px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+section[hidden]{display:none}
+h1{font-size:40px;line-height:1;margin-bottom:4px}
+input{font:inherit;font-size:20px;padding:14px;border:0;border-radius:12px;width:100%;background:#fffaf0;color:#241a2e;user-select:text;-webkit-user-select:text}
+button{font:inherit;color:#fff;border:0;cursor:pointer}
+.pick{flex:1;border-radius:22px;font-size:44px;font-weight:800;overflow-wrap:anywhere}
+.r{--c:#d3202f;--dark:#8d0f1c}.g{--c:#0b7a4b;--dark:#04492b}
+.pick.r{background:#d3202f}.pick.g{background:#0b7a4b}
+header{display:flex;justify-content:space-between;align-items:center;font-size:22px}
+header button{background:var(--dark);border-radius:99px;padding:12px 18px;font-size:16px}
+#btn{flex:1;display:grid;place-items:center;background:none;width:100%}
+#cap{width:min(82vw,56vh);aspect-ratio:1;border-radius:50%;background:var(--dark);box-shadow:inset 0 0 0 10px #ffffff30;display:grid;place-items:center;font-size:52px;font-weight:800;line-height:1;text-align:center;padding:12px;opacity:.75}
+.armed #cap{background:#ffc52e;color:#241a2e;opacity:1;box-shadow:0 18px 0 var(--dark)}
+.armed #btn:active #cap{transform:translateY(14px);box-shadow:0 4px 0 var(--dark)}
+.won{background:#ffc52e;color:#241a2e}.won #cap{background:#fffaf0;color:#241a2e;opacity:1}
+#msg{text-align:center;min-height:52px;font-size:21px}
+</style></head><body>
+<section id="join"><h1>Pick your team</h1>
+<input id="name" maxlength="14" placeholder="Your name (optional)" autocomplete="off" aria-label="Your name">
+<button class="pick r" id="p0">Red</button><button class="pick g" id="p1">Green</button></section>
+<section id="play" hidden><header><span id="who"></span><button id="swap">Switch team</button></header>
+<button id="btn"><span id="cap">Wait</span></button><p id="msg"></p></section>
+<script src="/common.js"></script>
+<script>
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* private tab */ } } };
+let id = store.get('id') || Math.random().toString(36).slice(2) + Date.now().toString(36);
+store.set('id', id);
+let me = null, state = null, mine = false, online = false, close;
+$('name').value = store.get('name') || '';
+
+function draw() {
+  if (!state) return;
+  state.teams.forEach((t, i) => { $('p' + i).textContent = t.name; });
+  if (me === null) return;
+  $('who').textContent = state.teams[me].name + ($('name').value.trim() ? `, ${$('name').value.trim()}` : '');
+  const b = state.buzz, won = mine && b && b.team === me && state.phase === 'faceoff';
+  document.body.className = `${me ? 'g' : 'r'} ${state.armed ? 'armed' : ''} ${won ? 'won' : ''}`;
+  $('cap').textContent = state.armed ? 'BUZZ' : won ? "You're first!" : 'Wait';
+  $('msg').textContent = !online ? 'Reconnecting…' : state.armed ? 'Go, go, go!' : won ? 'Say your answer out loud'
+    : b && state.phase === 'faceoff' ? (b.team === me ? 'Your team has the answer' : `${state.teams[b.team].name} has the answer`) : 'The button lights up when buzzers are open';
+}
+function listen(query) {
+  if (close) close();
+  close = connect(query, s => { state = s; if (s.armed) mine = false; draw(); }, null, ok => { if (ok !== online) { online = ok; draw(); } });
+}
+function join(team) {
+  me = team; store.set('name', $('name').value.trim());
+  $('join').hidden = true; $('play').hidden = false;
+  listen({ role: 'buzz', id, team, name: $('name').value.trim() });
+  draw();
+}
+$('p0').onclick = () => join(0);
+$('p1').onclick = () => join(1);
+$('swap').onclick = () => { me = null; mine = false; document.body.className = ''; $('play').hidden = true; $('join').hidden = false; listen({ role: 'look' }); };
+$('btn').addEventListener('pointerdown', async e => {
+  e.preventDefault();
+  if (!state || !state.armed) return;
+  if (navigator.vibrate) navigator.vibrate(80);
+  const r = await post('/buzz', { id });
+  if (r.ok) { mine = true; draw(); }
+});
+document.addEventListener('contextmenu', e => e.preventDefault());
+listen({ role: 'look' });
+</script></body></html>

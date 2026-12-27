@@ -1,0 +1,17 @@
+# Kids
+Name an animal you would see at the zoo | Lion 30 | Elephant 24 | Monkey 18 | Giraffe 14 | Zebra 8 | Penguin 6
+Name a pizza topping | Pepperoni 38 | Extra cheese 22 | Mushrooms 13 | Pineapple 11 | Sausage 9 | Olives 7
+Name something you find at a playground | Slide 34 | Swings 32 | Monkey bars 16 | Seesaw 10 | Sandbox 8
+Name something you take to the beach | Towel 28 | Sunscreen 22 | Pail and shovel 20 | Swimsuit 14 | Beach ball 9 | Umbrella 7
+Name something kids do to avoid going to bed | Ask for water 32 | Say they need the bathroom 24 | Ask for another story 20 | Say they are scared 13 | Pretend to sleep 11
+Name an ice cream flavour | Chocolate 33 | Vanilla 26 | Strawberry 16 | Mint chip 12 | Cookies and cream 8 | Cotton candy 5
+Name something in your backpack | Books 27 | Lunch 23 | Pencil case 21 | Water bottle 14 | Homework 10 | Snacks 5
+Name something that is yellow | The sun 36 | Banana 29 | Lemon 14 | School bus 11 | Duck 6 | Corn 4
+Name a chore kids have to do | Clean their room 37 | Wash the dishes 23 | Take out the garbage 16 | Make the bed 12 | Feed the pet 8 | Vacuum 4
+Name something you put on a hot dog | Ketchup 41 | Mustard 28 | Relish 14 | Onions 9 | Cheese 8
+Name an animal that hops | Rabbit 40 | Kangaroo 30 | Frog 20 | Grasshopper 10
+Name something you do on a snow day | Build a snowman 34 | Go sledding 25 | Snowball fight 18 | Drink hot chocolate 12 | Sleep in 7 | Skate 4
+Name a superpower you wish you had | Flying 38 | Being invisible 25 | Super strength 15 | Super speed 12 | Reading minds 6 | Time travel 4
+Name something you eat for breakfast | Cereal 32 | Pancakes 24 | Eggs 18 | Toast 12 | Bacon 8 | Oatmeal 6
+Name something at a birthday party | Cake 39 | Presents 26 | Balloons 17 | Games 9 | Friends 5 | Goody bags 4
+Name something that makes a loud noise | Fire truck 28 | Thunder 23 | A baby crying 18 | Drums 14 | A dog barking 10 | Airplane 7

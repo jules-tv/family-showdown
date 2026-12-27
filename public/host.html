@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Family Showdown host</title>
+<style>
+:root{--red:#d3202f;--green:#0b7a4b;--snow:#fffaf0;--ink:#241a2e;--gold:#ffc52e;--line:#e3d8c8}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--snow);color:var(--ink);font:500 15px/1.35 "Avenir Next",Avenir,"Helvetica Neue",Arial,sans-serif;height:100vh;display:grid;grid-template:auto minmax(0,1fr)/300px minmax(0,1fr) 270px}
+button,input,select{font:inherit;color:inherit}
+button{border:0;border-radius:10px;padding:11px 14px;background:#efe5d6;font-weight:600;cursor:pointer}
+button:hover:not(:disabled){filter:brightness(.95)}button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid #3f8fe8;outline-offset:2px}
+h2{font-size:17px;margin-bottom:10px}
+header{grid-column:1/-1;background:var(--ink);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 18px}
+header h1{font-size:20px;margin-right:auto}header button,header a{background:#ffffff1f;color:#fff;border-radius:10px;padding:9px 13px;text-decoration:none;font-weight:600}
+aside,main{padding:16px 18px;overflow:auto}
+#left{border-right:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+#packs{display:grid;grid-template-columns:1fr 1fr;gap:6px}#packs button{text-align:left;font-size:14px;padding:9px 11px}
+#packs small{display:block;font-weight:500}#packs .on{background:var(--ink);color:#fff}
+#list{overflow:auto;flex:1;border-top:1px solid var(--line)}
+#list button{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:9px 6px;font-weight:500}
+#list .used{opacity:.45;text-decoration:line-through}#list .now{background:var(--gold);opacity:1;text-decoration:none}
+.gold{background:var(--gold)}.r{background:var(--red);color:#fff}.g{background:var(--green);color:#fff}
+#right{border-left:1px solid var(--line)}
+#say{background:var(--ink);color:#fff;border-radius:14px;padding:14px 18px;margin-bottom:14px}
+#say b{display:block;font-size:26px;line-height:1.2;margin-top:4px}
+#hint{color:var(--gold);font-weight:600}
+#ans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+#ans button{display:flex;gap:12px;align-items:center;text-align:left;font-size:17px;padding:13px 14px;background:#fff;border:2px solid var(--line)}
+#ans i{font-style:normal;color:#7a6b5a;width:14px}#ans em{font-style:normal;margin-left:auto;font-weight:700}
+#ans .open{background:var(--gold);border-color:var(--gold)}#ans button:disabled{opacity:1}
+.row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.row button{min-height:54px;line-height:1.2}
+.next{box-shadow:0 0 0 4px var(--snow),0 0 0 8px var(--gold)}
+#teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{border-radius:14px;padding:12px 14px}
+.team input{background:none;border:0;border-bottom:2px solid #ffffff66;color:#fff;font-size:20px;font-weight:700;width:100%;padding:2px 0}
+.team div{display:flex;align-items:center;gap:6px;margin-top:8px}.team b{font-size:36px;margin-right:auto;line-height:1}
+.team div button{background:#00000038;color:#fff;padding:8px 10px}.team p{margin-top:6px;font-size:14px}
+#bar{display:flex;gap:16px;align-items:center;margin-bottom:12px;font-weight:600;flex-wrap:wrap}#bar b{font-size:22px}
+#bar .strikes{color:var(--red)}#mult{margin-left:auto;display:flex;gap:4px}#mult button{padding:6px 11px}#mult .on{background:var(--ink);color:#fff}
+#fx{display:grid;grid-template-columns:1fr 1fr;gap:6px}#fx button{padding:13px 8px;font-size:14px}
+label{display:block;margin:12px 0 16px;font-weight:600}input[type=range]{width:100%;accent-color:var(--red)}
+#qr{width:150px;background:#fff;border-radius:10px;margin:6px 0}#qr svg{display:block;width:100%;height:auto}
+#url{font-weight:700;overflow-wrap:anywhere;user-select:all}kbd{font:inherit;font-weight:700}
+#keys{font-size:13px;margin-top:14px;line-height:1.6}
+#start{position:fixed;inset:0;background:var(--red);color:#fff;z-index:5;display:grid;place-content:center;justify-items:center;text-align:center;gap:18px;padding:20px}
+#start h1{font-size:52px;line-height:1}#start p{max-width:46ch;font-size:18px}#start button{background:var(--gold);color:var(--ink);font-size:22px;padding:18px 34px}
+#off{position:fixed;bottom:0;left:0;right:0;background:var(--red);color:#fff;padding:10px;text-align:center;font-weight:600;z-index:6}
+@media(max-width:1050px){body{grid-template-columns:240px minmax(0,1fr) 210px}#say b{font-size:21px}#ans button{font-size:15px}}
+</style></head><body>
+<header><h1>Family Showdown</h1><button id="undo">Undo</button><button data-a="lobby">Join screen</button><button data-a="winner">Show winner</button><button id="new">New game</button><button id="tv">Open TV board</button></header>
+<aside id="left"><div><h2>Pick a pack</h2><div id="packs"></div></div><button class="gold" id="next">Next random question</button><div id="list"></div><button id="clear">Mark all as unplayed</button></aside>
+<main>
+<div id="say"><span id="hint"></span><b id="q"></b></div>
+<div class="row"><button class="gold" id="open">Show question, open buzzers</button><button class="r" id="play0"></button><button class="g" id="play1"></button><button id="strike">✕ Wrong answer</button></div>
+<div id="bar"><span>Bank <b id="bank">0</b></span><span class="strikes" id="strikes"></span><span id="mult"></span></div>
+<div id="ans"></div>
+<div class="row"><button class="r" id="give0"></button><button class="g" id="give1"></button><button id="all">Reveal the rest</button><button id="next2">Next question</button></div>
+<div id="teams"></div>
+</main>
+<aside id="right"><h2>Sound effects</h2><div id="fx"></div>
+<label>Volume<input type="range" id="vol" min="0" max="1.5" step="0.05" value="1"></label>
+<h2>Phone buzzers</h2><div id="qr"></div><div id="url"></div><div id="alt"></div>
+<p id="keys"><kbd>1–8</kbd> reveal, <kbd>X</kbd> wrong, <kbd>O</kbd> open buzzers, <kbd>N</kbd> next, <kbd>U</kbd> undo.<br>Backup buzzers: <kbd>A</kbd> red, <kbd>L</kbd> green.</p></aside>
+<div id="start"><h1>Family Showdown</h1><p>This screen shows the answers, so keep it on your own computer. Put the board window on the TV.</p><button id="go">Start and turn on sound</button></div>
+<div id="off" hidden>Lost the game server. Check that it is still running.</div>
+<script src="/qrcode.js"></script><script src="/common.js"></script><script src="/sounds.js"></script>
+<script>
+let s = null, packs = [], pack = null, lastUrl = '';
+const act = (type, extra) => post('/act', { type, ...extra });
+const FX = [['ding', 'Ding'], ['wrong', 'Wrong'], ['applause', 'Applause'], ['drumroll', 'Drum roll'], ['fanfare', 'Fanfare'], ['theme', 'Theme tune'], ['sleigh', 'Sleigh bells'], ['trombone', 'Sad trombone'], ['tick', '5 sec clock'], ['boing', 'Boing'], ['ohno', 'Oh no'], ['', 'Stop sound']];
+$('fx').innerHTML = FX.map(([k, l]) => `<button data-s="${k}">${l}</button>`).join('');
+$('fx').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.s ? Sound.play(b.dataset.s) : Sound.stop(); };
+$('vol').oninput = e => Sound.volume(+e.target.value);
+$('teams').innerHTML = [0, 1].map(i => `<div class="team ${i ? 'g' : 'r'}"><input id="n${i}" maxlength="18" aria-label="Team ${i + 1} name"><div><b id="s${i}">0</b><button data-t="${i}" data-d="-5">−5</button><button data-t="${i}" data-d="5">+5</button></div><p id="b${i}"></p></div>`).join('');
+$('teams').onclick = e => { const d = e.target.dataset; if (d.d) act('score', { team: +d.t, delta: +d.d }); };
+[0, 1].forEach(i => {
+  $('n' + i).onchange = e => act('name', { team: i, name: e.target.value });
+  $('play' + i).onclick = () => act('play', { team: i });
+  $('give' + i).onclick = () => act('award', { team: i });
+});
+$('mult').innerHTML = [1, 2, 3].map(v => `<button data-v="${v}">×${v}</button>`).join('');
+$('mult').onclick = e => { if (e.target.dataset.v) act('mult', { value: +e.target.dataset.v }); };
+document.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => act(b.dataset.a); });
+$('open').onclick = () => act('open'); $('strike').onclick = () => act('strike'); $('all').onclick = () => act('revealAll');
+$('undo').onclick = () => act('undo'); $('clear').onclick = () => act('clearPlayed');
+$('new').onclick = () => { if (confirm('Start a new game? Scores go back to zero.')) act('newGame'); };
+$('tv').onclick = () => window.open('/board', 'board', 'width=1280,height=720');
+$('go').onclick = () => { Sound.unlock(); $('start').remove(); Sound.play('sleigh'); };
+
+const key = (p, q) => `${p.id}:${q.q}`;
+function next() {
+  const p = packs.find(x => x.id === pack); if (!p) return;
+  const left = p.questions.map((q, i) => i).filter(i => !s.played.includes(key(p, p.questions[i])));
+  if (!left.length) return alert('Every question in this pack has been played. Pick another pack, or mark all as unplayed.');
+  act('load', { pack, index: left[Math.floor(Math.random() * left.length)] });
+}
+$('next').onclick = $('next2').onclick = next;
+
+function drawPacks() {
+  $('packs').innerHTML = packs.map(p => { const n = p.questions.filter(q => !s.played.includes(key(p, q))).length; return `<button data-p="${esc(p.id)}" class="${p.id === pack ? 'on' : ''}">${esc(p.title)}<small>${n} left</small></button>`; }).join('');
+  const p = packs.find(x => x.id === pack);
+  $('list').innerHTML = p ? p.questions.map((q, i) => `<button data-i="${i}" class="${s.pack === p.id && s.full && s.full.q === q.q ? 'now' : s.played.includes(key(p, q)) ? 'used' : ''}">${esc(q.q)}</button>`).join('') : '';
+}
+$('packs').onclick = e => { const b = e.target.closest('button'); if (b) { pack = b.dataset.p; $('list').scrollTop = 0; drawPacks(); } };
+$('list').onclick = e => { const b = e.target.closest('button'); if (b) act('load', { pack, index: +b.dataset.i }); };
+$('ans').onclick = e => { const b = e.target.closest('button'); if (b) act('reveal', { index: +b.dataset.i }); };
+
+function hint() {
+  const T = i => s.teams[i].name, allUp = s.full && s.revealed.length === s.full.answers.length;
+  if (!s.full) return ['Pick a pack, then a question', 'next'];
+  if (s.phase === 'ready') return ['Read it out, then open the buzzers', 'open'];
+  if (s.phase === 'faceoff' && s.armed) return ['Buzzers are open', ''];
+  if (s.phase === 'faceoff') return [s.buzz ? `${T(s.buzz.team)}${s.buzz.name ? ` (${s.buzz.name})` : ''} to answer. Then choose who plays the round.` : 'Choose who plays the round', s.buzz ? 'play' + s.buzz.team : ''];
+  if (s.phase === 'play' && allUp) return [`Board cleared! Give the points to ${T(s.control)}.`, 'give' + s.control];
+  if (s.phase === 'play') return [`${T(s.control)} is playing`, ''];
+  if (s.phase === 'steal' && !s.stealResult) return [`Three strikes! ${T(1 - s.control)} gets one guess to steal.`, ''];
+  if (s.phase === 'steal') { const w = s.stealResult === 'hit' ? 1 - s.control : s.control; return [s.stealResult === 'hit' ? `Stolen! Points go to ${T(w)}.` : `No steal. Points go to ${T(w)}.`, 'give' + w]; }
+  if (s.phase === 'over') return [allUp ? 'Round done' : 'Reveal the rest, then move on', allUp ? 'next2' : 'all'];
+  return ['Winner is on the big screen', ''];
+}
+function render(x) {
+  s = x;
+  const [text, go] = hint();
+  $('hint').textContent = text; $('q').textContent = s.full ? s.full.q : 'Ready when you are';
+  document.querySelectorAll('.next').forEach(e => e.classList.remove('next'));
+  if (go) $(go).classList.add('next');
+  $('ans').innerHTML = s.full ? s.full.answers.map((a, i) => { const up = s.revealed.includes(i); return `<button data-i="${i}" class="${up ? 'open' : ''}" ${up ? 'disabled' : ''}><i>${i + 1}</i>${esc(a.text)}<em>${a.points}</em></button>`; }).join('') : '';
+  const live = !!s.full && !['over', 'winner'].includes(s.phase);
+  $('open').disabled = !['ready', 'faceoff'].includes(s.phase);
+  $('open').textContent = s.phase === 'faceoff' ? 'Reopen buzzers' : 'Show question, open buzzers';
+  $('strike').disabled = !['faceoff', 'play', 'steal'].includes(s.phase) || !!s.stealResult;
+  $('all').disabled = !s.full; $('undo').disabled = !s.canUndo;
+  $('bank').textContent = s.bank; $('strikes').textContent = '✕'.repeat(s.strikes);
+  [...$('mult').children].forEach(b => b.classList.toggle('on', +b.dataset.v === s.mult));
+  s.teams.forEach((t, i) => {
+    $('play' + i).textContent = `${t.name} plays`; $('play' + i).disabled = !live;
+    $('give' + i).textContent = `Give ${s.bank} to ${t.name}`; $('give' + i).disabled = !live;
+    if (document.activeElement !== $('n' + i)) $('n' + i).value = t.name;
+    $('s' + i).textContent = t.score;
+    const b = s.buzzers[i]; $('b' + i).textContent = b.length ? `${b.length} buzzer${b.length > 1 ? 's' : ''}: ${b.map(n => n || 'no name').join(', ')}` : 'No buzzer connected';
+  });
+  if (s.joinUrl !== lastUrl) { lastUrl = s.joinUrl; $('qr').innerHTML = qrSvg(lastUrl); $('url').textContent = lastUrl; }
+  $('alt').textContent = s.otherUrls.length ? 'Or try: ' + s.otherUrls.join(', ') : '';
+  drawPacks();
+}
+function onFx(f) {
+  if (!Sound.isOn()) return;
+  if (f.type === 'buzz') Sound.play('buzz' + f.team);
+  if (f.type === 'reveal') Sound.play(f.top ? 'top' : 'ding');
+  if (f.type === 'strike') Sound.play('wrong');
+  if (f.type === 'open') Sound.play('ready');
+  if (f.type === 'award') Sound.play('applause');
+  if (f.type === 'winner') Sound.play('fanfare');
+}
+addEventListener('keydown', e => {
+  if (e.target.matches('input:not([type=range])') || e.metaKey || e.ctrlKey || e.altKey || e.repeat || !s) return;
+  const k = e.key.toLowerCase();
+  if (/^[1-8]$/.test(k)) act('reveal', { index: k - 1 });
+  else if (k === 'x') act('strike');
+  else if (k === 'o') act('open');
+  else if (k === 'n') next();
+  else if (k === 'u') act('undo');
+  else if (k === 'a') act('buzz', { team: 0 });
+  else if (k === 'l') act('buzz', { team: 1 });
+});
+fetch('/packs').then(r => { if (r.status === 403) location.reload(); return r.json(); }).then(p => {
+  packs = p; pack = p[0] && p[0].id;
+  connect({ role: 'host' }, render, onFx, ok => { $('off').hidden = ok; });
+});
+</script></body></html>
