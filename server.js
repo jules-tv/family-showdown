@@ -44,7 +44,7 @@ const freshRound = () => ({
   phase: 'lobby',      // lobby, ready, faceoff, play, steal, over, fast, winner
   pack: null, packTitle: '', question: null, showQuestion: false,
   revealed: [], strikes: 0, bank: 0, mult: 1,
-  armed: false, buzz: null, control: null, stealResult: null, awarded: null, fast: null,
+  armed: false, buzz: null, face: [null, null], faceWin: null, control: null, stealResult: null, awarded: null, fast: null,
 });
 let game = {
   teams: [{ name: 'Naughty', score: 0 }, { name: 'Nice', score: 0 }],
@@ -126,6 +126,7 @@ function plan() {
   }
   if (!g.auto || held) return null;
   const allUp = g.question && g.revealed.length === g.question.answers.length;
+  if (g.phase === 'faceoff' && g.faceWin !== null) return { ms: 5000, body: { type: 'play', team: g.faceWin }, label: `${g.teams[g.faceWin].name} starts playing` };
   if (g.phase === 'play' && allUp) return { ms: 2500, body: { type: 'award', team: g.control }, label: 'Giving the points' };
   if (g.phase === 'steal' && g.stealResult) return { ms: 2500, body: { type: 'award', team: g.stealResult === 'hit' ? other(g.control) : g.control }, label: 'Giving the points' };
   if (g.phase === 'over' && !allUp) return { ms: 1000, body: { type: 'reveal', index: g.question.answers.findIndex((_, i) => !g.revealed.includes(i)) }, silent: true };
@@ -152,6 +153,7 @@ function publicState() {
   return {
     phase: g.phase, teams: g.teams, packTitle: g.packTitle, mult: g.mult, strikes: g.strikes,
     bank: g.bank * g.mult, armed: g.armed, buzz: g.buzz, control: g.control, awarded: g.awarded,
+    faceWin: g.faceWin, faceSecond: g.face.some(x => x !== null),
     round: g.round, rounds: g.rounds, auto: g.auto, fast: publicFast(),
     question: g.showQuestion && g.question ? g.question.q : null,
     answers: g.question ? g.question.answers.map((a, i) => (g.revealed.includes(i) ? a : null)) : [],
@@ -209,6 +211,21 @@ setInterval(() => { for (const s of streams) send(s.res, 'ping', {}); }, 4000);
 const other = t => 1 - t;
 const isTeam = t => t === 0 || t === 1;
 
+// Face-off rules. face[team] is the answer that team gave: null = not yet, -1 = not on the board, else its place.
+// The top answer wins at once. Otherwise the other team gets one try, and the higher answer wins.
+// If both miss, it goes back and forth until somebody is on the board.
+function faceAnswer(place) {
+  if (!game.buzz || game.faceWin !== null) return;
+  const team = game.buzz.team, rival = other(team), theirs = game.face[rival];
+  game.face[team] = place;
+  if (place === 0) game.faceWin = team;
+  else if (theirs !== null && (place >= 0 || theirs >= 0)) game.faceWin = place >= 0 && (theirs < 0 || place < theirs) ? team : rival;
+  else if (theirs !== null) game.face = [null, null];
+  game.buzz = { team: game.faceWin === null ? rival : game.faceWin, name: '' };
+}
+// If the host carries on before the round has started by itself, start it now so the answer counts.
+const startRound = () => { if (game.phase === 'faceoff' && game.faceWin !== null) actions.play({ team: game.faceWin }); };
+
 function takeBuzz(team, name) {
   if (!game.armed || game.buzz) return false;
   game.armed = false;
@@ -252,7 +269,7 @@ const actions = {
   hold() {},
   open() {
     if (!game.question || !['ready', 'faceoff'].includes(game.phase)) return false;
-    Object.assign(game, { phase: 'faceoff', showQuestion: true, armed: true, buzz: null });
+    Object.assign(game, { phase: 'faceoff', showQuestion: true, armed: true, buzz: null, face: [null, null], faceWin: null });
     fx('open');
   },
   play({ team }) {
@@ -261,7 +278,9 @@ const actions = {
   },
   reveal({ index }) {
     if (!game.question || !game.question.answers[index] || game.revealed.includes(index)) return false;
+    startRound();
     game.revealed.push(index);
+    if (game.phase === 'faceoff') faceAnswer(index);
     const counts = ['ready', 'faceoff', 'play'].includes(game.phase) || (game.phase === 'steal' && !game.stealResult);
     if (counts) game.bank += game.question.answers[index].points;
     if (game.phase === 'steal' && !game.stealResult) game.stealResult = 'hit';
@@ -273,6 +292,7 @@ const actions = {
     fx('reveal', {});
   },
   strike() {
+    startRound();
     if (game.phase === 'play') {
       game.strikes = Math.min(3, game.strikes + 1);
       fx('strike', { count: game.strikes });
@@ -283,7 +303,7 @@ const actions = {
       fx('strike', { count: 1 });
     } else if (game.phase === 'faceoff') {
       // A face-off miss is not a counted strike: the other team gets a try.
-      if (game.buzz) game.buzz = { team: other(game.buzz.team), name: '' };
+      faceAnswer(-1);
       fx('strike', { count: 1 });
     } else return false;
   },

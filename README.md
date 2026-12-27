@@ -28,7 +28,9 @@ https://github.com/jules-tv/family-showdown-docker. There, the host page asks fo
 1. Pick a pack (several each for kids and grown-ups, plus Everyone and Christmas) and a question.
 2. Read it out and click "Show question, open buzzers". The first phone to buzz locks out the rest.
 3. Click an answer to reveal it, or "Wrong answer" to pass to the other team.
-4. Choose which team plays. Three wrong answers lets the other team steal.
+   The top answer wins the face-off. Otherwise the other team gets one try, and the higher answer wins.
+4. The winners start playing after 5 seconds. If they pass, click the other team's "plays" button.
+   Each wrong answer adds an ✕. After three, the other team gets one guess to steal the points.
 5. The points go to the winning team, the missed answers flip over, and the next round loads by itself.
    A gold ring marks the usual next button.
 

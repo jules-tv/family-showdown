@@ -23,9 +23,9 @@ let endsAt = null;
 function cue(s) {
   const T = i => s.teams[i].name, f = s.fast, b = s.buzz;
   if (s.phase === 'ready') return 'Read this out loud';
-  if (s.phase === 'faceoff') return s.armed ? 'Buzzers are open' : b ? `${T(b.team)}${b.name ? ` (${b.name})` : ''} to answer` : 'Which team plays?';
+  if (s.phase === 'faceoff') return s.armed ? 'Buzzers are open' : s.faceWin !== null ? `${T(s.faceWin)} won the face-off. Play or pass?` : b ? `${T(b.team)}${b.name ? ` (${b.name})` : ''} to answer` : 'Which team plays?';
   if (s.phase === 'play') return `${T(s.control)} is playing` + (s.strikes ? `, ${s.strikes} strike${s.strikes > 1 ? 's' : ''}` : '');
-  if (s.phase === 'steal') return `${T(1 - s.control)} gets one guess to steal`;
+  if (s.phase === 'steal') return `3 strikes! ${T(1 - s.control)} gets one guess to steal`;
   if (s.phase === 'over') return `${s.awarded.points} points to ${T(s.awarded.team)}`;
   if (s.phase === 'fast') return {
     ready: `${T(f.team)}, player ${f.player + 1}. Wait for the clock.`, run: 'Go! Read them quickly', stop: 'Time! Survey says…', show: 'Survey says…', recap: "Go over player 1's answers on the TV",

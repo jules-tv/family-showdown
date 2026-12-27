@@ -90,6 +90,9 @@ body.fast{grid-template-columns:minmax(0,1fr);background:linear-gradient(#1b56cf
 <script>
 let s = null, packs = [], pack = null, lastUrl = '', lastSpeaker = '';
 const act = (type, extra) => post('/act', { type, ...extra });
+// A double click must not count as two wrong answers.
+let lastStrike = 0;
+function strike() { if (Date.now() - lastStrike < 700) return; lastStrike = Date.now(); act('strike'); }
 const FX = [['ding', 'Ding'], ['wrong', 'Wrong'], ['applause', 'Applause'], ['drumroll', 'Drum roll'], ['fanfare', 'Fanfare'], ['theme', 'Theme tune'], ['sleigh', 'Sleigh bells'], ['trombone', 'Sad trombone'], ['tick', '5 sec clock'], ['boing', 'Boing'], ['ohno', 'Oh no'], ['', 'Stop sound']];
 $('fx').innerHTML = FX.map(([k, l]) => `<button data-s="${k}">${l}</button>`).join('');
 $('fx').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.s ? Sound.play(b.dataset.s) : Sound.stop(); };
@@ -104,7 +107,7 @@ $('teams').onclick = e => { const d = e.target.dataset; if (d.d) act('score', { 
 $('mult').innerHTML = [1, 2, 3].map(v => `<button data-v="${v}">×${v}</button>`).join('');
 $('mult').onclick = e => { if (e.target.dataset.v) act('mult', { value: +e.target.dataset.v }); };
 document.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => act(b.dataset.a); });
-$('open').onclick = () => act('open'); $('strike').onclick = () => act('strike'); $('all').onclick = () => act('revealAll');
+$('open').onclick = () => act('open'); $('strike').onclick = strike; $('all').onclick = () => act('revealAll');
 $('undo').onclick = () => act('undo'); $('clear').onclick = () => act('clearPlayed');
 $('new').onclick = () => { if (confirm('Start a new game? Scores go back to zero.')) act('newGame'); };
 $('tv').onclick = () => window.open('/board', 'board', 'width=1280,height=720');
@@ -237,9 +240,11 @@ function hint() {
   if (!s.full) return ['Pick a pack, then a question', 'next'];
   if (s.phase === 'ready') return ['Read it out, then open the buzzers', 'open'];
   if (s.phase === 'faceoff' && s.armed) return ['Buzzers are open', ''];
+  if (s.phase === 'faceoff' && s.faceWin !== null) return [`${T(s.faceWin)} won the face-off and will play. If they pass, click "${T(1 - s.faceWin)} plays".`, 'play' + s.faceWin];
+  if (s.phase === 'faceoff' && s.buzz) return [`${T(s.buzz.team)}${s.buzz.name ? ` (${s.buzz.name})` : ''} to answer. ${s.faceSecond ? 'A higher answer wins the face-off.' : 'Click their answer, or Wrong answer.'}`, ''];
   if (s.phase === 'faceoff') return [s.buzz ? `${T(s.buzz.team)}${s.buzz.name ? ` (${s.buzz.name})` : ''} to answer. Then choose who plays the round.` : 'Choose who plays the round', s.buzz ? 'play' + s.buzz.team : ''];
   if (s.phase === 'play' && allUp) return [`Board cleared! Give the points to ${T(s.control)}.`, 'give' + s.control];
-  if (s.phase === 'play') return [`${T(s.control)} is playing`, ''];
+  if (s.phase === 'play') return [`${T(s.control)} is playing. ${3 - s.strikes} wrong answer${s.strikes === 2 ? '' : 's'} left.`, ''];
   if (s.phase === 'steal' && !s.stealResult) return [`Three strikes! ${T(1 - s.control)} gets one guess to steal.`, ''];
   if (s.phase === 'steal') { const w = s.stealResult === 'hit' ? 1 - s.control : s.control; return [s.stealResult === 'hit' ? `Stolen! Points go to ${T(w)}.` : `No steal. Points go to ${T(w)}.`, 'give' + w]; }
   if (s.phase === 'over') return [!allUp ? 'Reveal the rest, then move on' : !s.auto ? 'Round done' : s.round >= s.rounds ? 'That was the last round. Fast Money is next!' : s.autoStep || s.held ? `Round ${s.round} of ${s.rounds} done` : 'This pack is finished. Pick another pack to go on.', !allUp ? 'all' : s.auto && s.round >= s.rounds ? 'tabfast' : 'next2'];
@@ -250,7 +255,7 @@ function render(x) {
   if (s.nextPack && packs.some(p => p.id === s.nextPack)) pack = s.nextPack;
   autoAt = s.autoStep ? Date.now() + s.autoStep.ms : null;
   $('autoOn').checked = s.auto; $('rounds').value = s.rounds;
-  const canHold = s.auto && (!!s.autoStep || (s.held && ['over', 'steal', 'play', 'fast'].includes(s.phase)));
+  const canHold = s.auto && (!!s.autoStep || (s.held && (['over', 'steal', 'play', 'fast'].includes(s.phase) || s.faceWin !== null)));
   $('auto').hidden = !canHold; $('hold').textContent = s.held ? 'Continue automatically' : 'Wait';
   $('autoText').textContent = s.autoStep ? `${s.autoStep.label} in ${Math.ceil(s.autoStep.ms / 1000)}` : 'Paused';
   drawFast();
@@ -262,7 +267,8 @@ function render(x) {
   const live = !!s.full && !['over', 'winner'].includes(s.phase);
   $('open').disabled = !['ready', 'faceoff'].includes(s.phase);
   $('open').textContent = s.phase === 'faceoff' ? 'Reopen buzzers' : 'Show question, open buzzers';
-  $('strike').disabled = !['faceoff', 'play', 'steal'].includes(s.phase) || !!s.stealResult;
+  $('strike').disabled = !['faceoff', 'play', 'steal'].includes(s.phase) || !!s.stealResult || (s.phase === 'faceoff' && !s.buzz);
+  $('strike').textContent = s.phase === 'play' ? `✕ Wrong answer (${s.strikes + 1} of 3)` : s.phase === 'steal' ? '✕ Steal missed' : '✕ Wrong answer';
   $('all').disabled = !s.full; $('undo').disabled = !s.canUndo;
   $('bank').textContent = s.bank; $('strikes').textContent = '✕'.repeat(s.strikes);
   [...$('mult').children].forEach(b => b.classList.toggle('on', +b.dataset.v === s.mult));
@@ -302,7 +308,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (/^[1-8]$/.test(k)) act('reveal', { index: k - 1 });
-  else if (k === 'x') act('strike');
+  else if (k === 'x') strike();
   else if (k === 'o') act('open');
   else if (k === 'n') next();
   else if (k === 'u') act('undo');

@@ -26,11 +26,12 @@ main{padding:9vh 2.4vw 3vh;display:flex;flex-direction:column;gap:2.4vh}
 .up em{font-style:normal;align-self:stretch;display:grid;place-items:center;background:var(--ink);color:#fff;width:5.2vw;font-size:2.8vw;flex:none}
 #foot{display:flex;justify-content:space-between;align-items:center;height:9vh}
 #bank{font-size:6vh;font-weight:800}#bank small{font-size:2.6vh;margin-right:.6vw}
-#marks{color:var(--red);font-size:7vh;letter-spacing:.1em;font-weight:900}
+#marks{display:flex;gap:.8vw}#marks i{font-style:normal;width:8.4vh;height:8.4vh;border:.6vh solid #241a2e40;border-radius:1vh;display:grid;place-items:center;font-size:7vh;line-height:1;font-weight:900;color:transparent}#marks i.on{color:#fff;background:var(--red);border-color:var(--red)}
 #pack{font-size:2.8vh}
 #lights{position:fixed;inset:0 0 auto;width:100%;height:8vh;z-index:3}
 #lights circle{animation:tw 1.6s infinite}@keyframes tw{50%{opacity:.35}}.party #lights circle{animation-duration:.3s}
-#x{position:fixed;inset:0;display:grid;place-items:center;z-index:9;font-size:30vw;font-weight:900;color:var(--red);-webkit-text-stroke:.8vw #fff;pointer-events:none;opacity:0;white-space:nowrap}
+#x{position:fixed;inset:0;display:flex;justify-content:center;align-items:center;gap:2vw;z-index:9;font-size:0;pointer-events:none;opacity:0}
+#x i{width:25vw;height:25vw;border:1.7vw solid var(--red);border-radius:2vw;box-shadow:0 1vw 3vw #0007;background:linear-gradient(45deg,transparent 41.5%,var(--red) 41.5% 58.5%,transparent 58.5%),linear-gradient(-45deg,transparent 41.5%,var(--red) 41.5% 58.5%,transparent 58.5%),#fff}
 #x.go{animation:x 1.4s}@keyframes x{0%{opacity:0;transform:scale(1.8)}12%,75%{opacity:1;transform:none}100%{opacity:0}}
 #cover{position:fixed;inset:0;z-index:2;background:var(--red);color:#fff;display:none;grid-template-columns:1.2fr 1fr;align-items:center;gap:4vw;padding:12vh 7vw 6vh}
 #cover h1{font-size:9.5vw;line-height:.88;font-weight:800}#cover p{font-size:2.6vw;margin-top:4vh;line-height:1.25}
@@ -121,7 +122,7 @@ function render(s) {
     el.querySelector('h2').textContent = t.name;
     el.querySelector('b').textContent = t.score;
     el.classList.toggle('on', active === i);
-    el.querySelector('span').textContent = s.awarded ? `+${s.awarded.points}` : s.phase === 'steal' ? 'Steal it!' : s.phase === 'play' ? 'Playing' : s.buzz && s.buzz.name ? `${s.buzz.name}!` : 'Your answer?';
+    el.querySelector('span').textContent = s.awarded ? `+${s.awarded.points}` : s.phase === 'steal' ? 'Steal it!' : s.phase === 'play' ? 'Playing' : s.phase === 'faceoff' && s.faceWin !== null ? 'Won the face-off!' : s.buzz && s.buzz.name ? `${s.buzz.name}!` : 'Your answer?';
   });
   $('q').textContent = s.question || (s.phase === 'ready' ? (s.mult > 1 ? `${s.mult === 2 ? 'Double' : 'Triple'} points! ` : '') + 'Hands on your buzzers' : '');
   const key = s.answers.length + '|' + (s.phase === 'ready');
@@ -136,7 +137,8 @@ function render(s) {
     tile.classList.toggle('open', !!a);
   });
   $('bank').innerHTML = `<small>Up for grabs</small>${s.bank}`;
-  $('marks').textContent = '✕'.repeat(s.strikes);
+  // Strikes stay lit for the whole round, like the boxes on the show.
+  $('marks').innerHTML = ['play', 'steal', 'over'].includes(s.phase) ? [1, 2, 3].map(n => `<i class="${s.strikes >= n ? 'on' : ''}">✕</i>`).join('') : '';
   $('pack').textContent = (s.auto && s.round ? `Round ${s.round}${s.round <= s.rounds ? ` of ${s.rounds}` : ''}, ` : '') + s.packTitle + (s.mult > 1 ? `, ${s.mult === 2 ? 'double' : 'triple'} points` : '');
   if (s.phase === 'winner') {
     $('big').textContent = lead === null ? "It's a tie!" : `${s.teams[lead].name} wins!`;
@@ -150,7 +152,7 @@ function render(s) {
 }
 connect({ role: 'board' }, render, f => {
   if (f.type !== 'strike') return;
-  const x = $('x'); x.textContent = '✕'.repeat(f.count);
+  const x = $('x'); x.innerHTML = '<i>✕</i>'.repeat(f.count);
   x.classList.remove('go'); void x.offsetWidth; x.classList.add('go');
 }, ok => { $('off').hidden = ok; });
 document.addEventListener('dblclick', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
