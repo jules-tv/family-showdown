@@ -73,7 +73,7 @@ const lanAddresses = () => {
 // ---------- Fast Money ----------
 // Two players, the same five questions. Stages for each player: ready, run (clock going), stop, show
 // (host reveals one at a time), then "between" after player 1 or "done" after player 2.
-const FAST_SECONDS = [20, 25];
+const FAST_SECONDS = [25, 30];
 const FAST_TARGET = 200;
 // shown[p] counts reveal steps: odd = answer just shown, even = its points are shown too.
 const fastTotal = f => f.picks.reduce((sum, list, p) =>
@@ -280,11 +280,11 @@ const actions = {
   newGame() { game = { ...keep(), round: 0, roundDone: false, teams: game.teams.map(t => ({ name: t.name, score: 0 })), ...freshRound() }; },
 
   // Also used to swap in five new questions before the clock starts.
-  fastStart() {
+  fastStart(body) {
     if (game.fast && !(game.fast.stage === 'ready' && game.fast.player === 0) && game.phase === 'fast') return false;
     const qs = pickFast();
     if (qs.length < 5) return false;
-    const [a, b] = game.teams, team = game.phase === 'fast' ? game.fast.team : b.score > a.score ? 1 : 0;
+    const [a, b] = game.teams, team = isTeam(body.team) ? body.team : game.phase === 'fast' ? game.fast.team : b.score > a.score ? 1 : 0;
     game = {
       ...keep(), ...freshRound(), phase: 'fast', played: [...new Set([...game.played, ...qs.map(q => playedKey(q.pack, q))])],
       fast: { qs, team, player: 0, stage: 'ready', endsAt: 0, picks: [Array(5).fill(null), Array(5).fill(null)], shown: [0, 0] },

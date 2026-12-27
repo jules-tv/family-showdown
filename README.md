@@ -37,11 +37,11 @@ pause, or untick it to give points and change questions yourself.
 
 ## Fast Money
 
-Starts after the last round for the team in the lead, or any time from the "Fast Money" button.
+Starts after the last round for the team in the lead, or any time from the "Fast Money" tab.
 
-1. Send player 2 out of the room. Click "Start the clock": player 1 has 20 seconds for five questions.
+1. Send player 2 out of the room. Click "Start the clock": player 1 has 25 seconds for five questions.
 2. Read each question and click what they say (or press 1 to 8). Type anything not listed. P passes.
-3. Reveal the answers one by one, then bring in player 2, who gets 25 seconds and can't repeat an answer.
+3. Reveal the answers one by one, then bring in player 2, who gets 30 seconds and can't repeat an answer.
 4. 200 points between them wins. It is a bonus and does not change the team scores.
 
 Made a mistake? Undo steps back. Scores are saved, so you can restart the server safely.

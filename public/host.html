@@ -50,19 +50,25 @@ label{display:block;margin:12px 0 16px;font-weight:600}input[type=range]{width:1
 #auto{display:flex;gap:10px;align-items:center;margin-top:10px}#auto[hidden]{display:none}#auto button{color:var(--ink);padding:7px 14px}
 #rules{display:flex;gap:14px;align-items:center;flex-wrap:wrap}#rules label{margin:0;display:flex;gap:6px;align-items:center}#rules select{padding:5px;border-radius:8px;border:1px solid var(--line);background:#fff}
 #rules input{width:18px;height:18px;accent-color:var(--green)}
-#fm{display:none}.fast #fm{display:block}.fast .rounds{display:none!important}
-#fmbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}#fmclock{font-size:34px;font-weight:700;min-width:56px;color:var(--red);font-variant-numeric:tabular-nums}
-#fmtot{margin-left:auto;font-weight:700;font-size:20px}
+header .tab.on{background:var(--gold);color:var(--ink)}header .tab:first-of-type{margin-left:18px}header h1{margin-right:0}#undo{margin-left:auto}
+#fm{display:none}.fast #fm{display:block}.fast .rounds,.fast aside{display:none!important}
+body.fast{grid-template-columns:minmax(0,1fr);background:linear-gradient(#1b56cf,#061445) fixed}.fast main{width:min(1240px,100%);margin:0 auto}
+.fast #say{background:#050b2a;border:2px solid var(--gold);padding:10px 18px}.fast #say b{font-style:italic;color:var(--gold);text-transform:uppercase}.fast #hint{color:#fff}
+#fmsetup{background:var(--snow);border-radius:14px;padding:22px;display:grid;gap:14px;justify-items:start}#fmsetup div{display:flex;gap:10px;flex-wrap:wrap}#fmsetup button{font-size:18px;padding:14px 22px}#fmsetup[hidden],#fmlive[hidden]{display:none}
+.fast .next{box-shadow:0 0 0 3px #061445,0 0 0 7px var(--gold)}
+#fmbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}#fmclock{font-size:58px;line-height:1;font-weight:800;min-width:120px;text-align:center;padding:8px 14px;border-radius:14px;border:3px solid var(--gold);background:#050b2a;color:#fff;font-variant-numeric:tabular-nums}#fmclock.low{background:var(--red)}#fmgo{font-size:20px;padding:16px 24px;background:var(--gold)}
+#fmtot{margin-left:auto;font-weight:700;font-size:24px;color:#fff}
 .fq{border:2px solid var(--line);border-radius:12px;padding:6px 10px 8px;margin-bottom:6px;background:#fff}.fq.cur{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}
 .fq p{font-weight:700;font-size:16px;margin-bottom:4px;cursor:pointer}.fq p span{float:right;font-weight:600;font-size:14px}
 .fq div{display:flex;flex-wrap:wrap;gap:5px}.fq button{padding:6px 9px;font-size:13px}.fq .on{background:var(--gold)}.fq .taken{text-decoration:line-through;opacity:.5}
 .fq input{border:1px solid var(--line);border-radius:10px;padding:5px 9px;width:128px;font-size:13px}.fq input.on{background:var(--gold)}
 </style></head><body>
-<header><h1>Family Showdown</h1><button id="undo">Undo</button><button data-a="lobby">Join screen</button><button id="fmopen">Fast Money</button><button data-a="winner">Show winner</button><button id="new">New game</button><button id="tv">Open TV board</button></header>
+<header><h1>Family Showdown</h1><button class="tab on" id="tabrounds">Rounds</button><button class="tab" id="tabfast">Fast Money</button><button id="undo">Undo</button><button data-a="lobby">Join screen</button><button data-a="winner">Show winner</button><button id="new">New game</button><button id="tv">Open TV board</button></header>
 <aside id="left"><div id="rules"><label><input type="checkbox" id="autoOn"> Auto rounds</label><label>Rounds <select id="rounds"><option>3<option>4<option>5<option>6</select></label></div><div><h2>Pick a pack</h2><div id="packs"></div></div><button class="gold" id="next">Next random question</button><div id="list"></div><button id="clear">Mark all as unplayed</button></aside>
 <main>
 <div id="say"><span id="hint"></span><b id="q"></b><div id="auto" hidden><span id="autoText"></span><button id="hold">Wait</button></div></div>
-<div id="fm"><div id="fmbar"><span id="fmclock"></span><button id="fmteam"></button><button id="fmswap">New questions</button><button id="fmgo"></button><span id="fmtot"></span></div><div id="fmqs"></div></div>
+<div id="fm"><div id="fmsetup"><h2>Which team is playing?</h2><div><button class="r" id="fmt0"></button><button class="g" id="fmt1"></button></div><p>Two players, the same five questions. Player 1 gets 25 seconds and player 2 gets 30. They need 200 points together. Questions come from the pack picked in the Rounds tab.</p></div>
+<div id="fmlive"><div id="fmbar"><span id="fmclock"></span><button id="fmteam"></button><button id="fmswap">New questions</button><button id="fmgo"></button><span id="fmtot"></span></div><div id="fmqs"></div></div></div>
 <div class="row rounds"><button class="gold" id="open">Show question, open buzzers</button><button class="r" id="play0"></button><button class="g" id="play1"></button><button id="strike">✕ Wrong answer</button></div>
 <div id="bar" class="rounds"><span>Bank <b id="bank">0</b></span><span class="strikes" id="strikes"></span><span id="mult"></span></div>
 <div id="ans" class="rounds"></div>
@@ -111,7 +117,19 @@ $('hold').onclick = () => act('hold', { on: !s.held });
 
 // ---------- Fast Money ----------
 let cur = 0, fmKey = '', autoAt = null, endsAt = null, lastSec = null;
-$('fmopen').onclick = () => { if (['ready', 'faceoff', 'play', 'steal'].includes(s.phase) && !confirm('Leave this round and go to Fast Money? Points in the bank are lost.')) return; act('fastStart'); };
+// The two tabs. The page follows the game into and out of Fast Money; #fast in the address opens on that tab.
+let view = location.hash === '#fast' ? 'fast' : 'rounds', lastPhase = null;
+function show(v) {
+  view = v;
+  document.body.classList.toggle('fast', v === 'fast');
+  $('tabrounds').classList.toggle('on', v !== 'fast'); $('tabfast').classList.toggle('on', v === 'fast');
+}
+$('tabrounds').onclick = () => { show('rounds'); render(s); };
+$('tabfast').onclick = () => { show('fast'); render(s); };
+[0, 1].forEach(team => { $('fmt' + team).onclick = () => {
+  if (['ready', 'faceoff', 'play', 'steal'].includes(s.phase) && !confirm('Leave this round and go to Fast Money? Points in the bank are lost.')) return;
+  act('fastStart', { team });
+}; });
 $('fmswap').onclick = () => act('fastStart');
 $('fmteam').onclick = () => act('fastTeam', { team: 1 - s.fast.team });
 const FM = { ready: ['Start the clock', 'fastGo'], run: ['Stop the clock', 'fastStop'], stop: ['Reveal first answer', 'fastShow'], show: ['Reveal next answer', 'fastShow'], between: ['Player 2, come on up', 'fastNext'], done: ['Show winner', 'winner'] };
@@ -142,7 +160,12 @@ $('fmqs').addEventListener('keydown', async e => {
 });
 function drawFast() {
   const f = s.fast, full = s.fastFull;
-  document.body.classList.toggle('fast', s.phase === 'fast');
+  if (s.phase !== lastPhase && (s.phase === 'fast' || lastPhase === 'fast')) view = s.phase === 'fast' ? 'fast' : 'rounds';
+  lastPhase = s.phase;
+  show(view);
+  const live = s.phase === 'fast' && !!f;
+  $('fmsetup').hidden = live; $('fmlive').hidden = !live;
+  s.teams.forEach((t, i) => { $('fmt' + i).textContent = `${t.name} (${t.score})`; });
   endsAt = f && f.stage === 'run' ? Date.now() + f.msLeft : null;
   if (!f || s.phase !== 'fast') { fmKey = ''; return; }
   const mine = full.picks[f.player], first = f.player ? full.picks[0] : [];
@@ -170,12 +193,14 @@ function drawFast() {
   $('fmgo').textContent = f.stage === 'show' && full.shown[f.player] >= 8 ? 'Reveal last answer' : FM[f.stage][0];
   $('fmgo').disabled = f.stage === 'show' && full.shown[f.player] % 2 === 1;
   $('fmtot').textContent = `Total ${f.total} of ${f.target}`;
-  $('fmclock').textContent = f.stage === 'ready' ? f.seconds : f.stage === 'run' ? Math.ceil(f.msLeft / 1000) : '';
+  $('fmclock').textContent = f.stage === 'ready' ? f.seconds : f.stage === 'run' ? Math.ceil(f.msLeft / 1000) : 0;
+  $('fmclock').hidden = !['ready', 'run', 'stop'].includes(f.stage);
+  if (f.stage !== 'run') $('fmclock').classList.remove('low');
 }
 setInterval(() => {
   if (endsAt !== null) {
     const sec = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
-    $('fmclock').textContent = sec;
+    $('fmclock').textContent = sec; $('fmclock').classList.toggle('low', sec <= 5);
     if (sec !== lastSec && sec > 0 && Sound.isOn()) Sound.play('tock');
     lastSec = sec;
   }
@@ -198,6 +223,7 @@ function hint() {
     const f = s.fast, who = `${T(f.team)} player ${f.player + 1}`;
     return [{ ready: f.player ? `${who}: bring them back in, then start the clock` : `${who} is up. Send player 2 out of the room.`, run: 'Read each question and click what they say. Keys: 1 to 8 for the answer, P to pass.', stop: 'Fix any answers, then reveal them one by one', show: 'Survey says…', between: `${who} is done. Their answers stay hidden while player 2 plays.`, done: f.total >= f.target ? 'They won Fast Money!' : 'Not quite enough this time' }[f.stage], 'fmgo'];
   }
+  if (view === 'fast') return ['Pick the team to set up the round', ''];
   if (!s.full) return ['Pick a pack, then a question', 'next'];
   if (s.phase === 'ready') return ['Read it out, then open the buzzers', 'open'];
   if (s.phase === 'faceoff' && s.armed) return ['Buzzers are open', ''];
@@ -206,7 +232,7 @@ function hint() {
   if (s.phase === 'play') return [`${T(s.control)} is playing`, ''];
   if (s.phase === 'steal' && !s.stealResult) return [`Three strikes! ${T(1 - s.control)} gets one guess to steal.`, ''];
   if (s.phase === 'steal') { const w = s.stealResult === 'hit' ? 1 - s.control : s.control; return [s.stealResult === 'hit' ? `Stolen! Points go to ${T(w)}.` : `No steal. Points go to ${T(w)}.`, 'give' + w]; }
-  if (s.phase === 'over') return [!allUp ? 'Reveal the rest, then move on' : !s.auto ? 'Round done' : s.round >= s.rounds ? 'That was the last round. Fast Money is next!' : s.autoStep || s.held ? `Round ${s.round} of ${s.rounds} done` : 'This pack is finished. Pick another pack to go on.', !allUp ? 'all' : s.auto && s.round >= s.rounds ? 'fmopen' : 'next2'];
+  if (s.phase === 'over') return [!allUp ? 'Reveal the rest, then move on' : !s.auto ? 'Round done' : s.round >= s.rounds ? 'That was the last round. Fast Money is next!' : s.autoStep || s.held ? `Round ${s.round} of ${s.rounds} done` : 'This pack is finished. Pick another pack to go on.', !allUp ? 'all' : s.auto && s.round >= s.rounds ? 'tabfast' : 'next2'];
   return ['Winner is on the big screen', ''];
 }
 function render(x) {
@@ -219,7 +245,7 @@ function render(x) {
   $('autoText').textContent = s.autoStep ? `${s.autoStep.label} in ${Math.ceil(s.autoStep.ms / 1000)}` : 'Paused';
   drawFast();
   const [text, go] = hint();
-  $('hint').textContent = text; $('q').textContent = s.phase === 'fast' ? 'Fast Money' : s.full ? s.full.q : 'Ready when you are';
+  $('hint').textContent = text; $('q').textContent = s.phase === 'fast' || view === 'fast' ? 'Fast Money' : s.full ? s.full.q : 'Ready when you are';
   document.querySelectorAll('.next').forEach(e => e.classList.remove('next'));
   if (go) $(go).classList.add('next');
   $('ans').innerHTML = s.full ? s.full.answers.map((a, i) => { const up = s.revealed.includes(i); return `<button data-i="${i}" class="${up ? 'open' : ''}" ${up ? 'disabled' : ''}><i>${i + 1}</i>${esc(a.text)}<em>${a.points}</em></button>`; }).join('') : '';

@@ -38,18 +38,25 @@ main{padding:9vh 2.4vw 3vh;display:flex;flex-direction:column;gap:2.4vh}
 #url{font-size:2vw;text-align:center;margin-top:2vh}
 .lobby #cover{display:grid}.winner #cover{display:grid;grid-template-columns:1fr;text-align:center}.winner #cover aside{display:none}
 .winner.g #cover{background:var(--green)}.winner #cover h1{font-size:13vw}
-#fast{position:fixed;inset:0;z-index:2;display:none;background:var(--ink);color:#fff;padding:9vh 4vw 3vh;grid-template-rows:auto minmax(0,1fr) auto;gap:2vh}
+#fast{position:fixed;inset:0;z-index:4;display:none;color:#fff;padding:3.4vh 3.4vw;background:radial-gradient(ellipse at 50% 35%,#2f7bf0,#0f3aa8 45%,#061445 85%);grid-template-rows:auto auto minmax(0,1fr) auto;gap:1.6vh}
 .fast #fast{display:grid}
-#fast header{display:flex;justify-content:space-between;align-items:center;gap:2vw}#fast h1{font-size:5vw;color:var(--gold);line-height:1}
-#fwho{font-size:2.4vw;margin-top:1vh}
-#clock{font-size:6vw;font-weight:800;width:10vw;height:10vw;max-height:18vh;border-radius:1vw;display:grid;place-items:center;background:var(--red);font-variant-numeric:tabular-nums}
-#rows{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));gap:1.3vh}
-.fr{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:1vw}
-.fr p{display:flex;align-items:center;font-size:1.75vw;line-height:1.1}
-.fc{background:#ffffff14;border-radius:.8vw;display:flex;align-items:center;justify-content:space-between;overflow:hidden;font-size:2.2vw;font-weight:800;padding-left:1.2vw;gap:1vw}
-.fc.said{background:var(--snow);color:var(--ink)}.fc em{font-style:normal;align-self:stretch;width:5vw;flex:none;display:grid;place-items:center;font-size:2.6vw}
-.fc.pts em{background:var(--gold);color:var(--ink)}.fc.pts.zero em{background:var(--red);color:#fff}
-#ftot{display:flex;justify-content:space-between;align-items:center;font-size:3vw}#ftot b{font-size:5vw;color:var(--gold);font-weight:800}
+#fast::before{content:"";position:absolute;inset:1.2vh .8vw;border:.55vw dotted #ffd95a;border-radius:3vw;filter:drop-shadow(0 0 .5vw #ffb300);animation:tw 1.4s infinite;pointer-events:none}
+#fast header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:2vw;padding:0 1.5vw}
+#fast h1{font-size:5.4vw;line-height:.9;font-weight:900;font-style:italic;text-transform:uppercase;color:#ffd95a;text-shadow:0 .3vw 0 #a3470b,0 .6vw 1vw #0008}
+#fwho{font-size:2.5vw;text-align:right}
+#clock{font-size:8vw;line-height:1;font-weight:900;width:14vw;height:10vw;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#13236b,#050b2a);border:.6vw solid #ffd95a;box-shadow:0 0 2vw #ffb300aa,inset 0 0 1.5vw #000;font-variant-numeric:tabular-nums}
+#clock.low{background:radial-gradient(#ff4b4b,#8d0f1c);animation:pulse .5s infinite}
+#fq{min-height:6.5vh;display:grid;place-items:center;text-align:center;font-size:2.7vw}
+#rows{display:grid;grid-template-columns:1fr 1fr;gap:0 2vw;padding:0 1.5vw}
+.fp{display:grid;grid-template-rows:auto repeat(5,minmax(0,1fr));gap:1vh}.fp h3{font-size:1.9vw;text-align:center;color:#ffd95a;text-transform:uppercase}
+.fp.now h3{color:#fff}.fc{display:grid;grid-template-columns:minmax(0,1fr) 6.4vw;gap:.5vw;font-size:2.6vw;font-weight:800;text-transform:uppercase}
+.fc span,.fc em{background:linear-gradient(#1b1b1f,#000);border:.22vw solid #ffd95a;border-radius:.5vw;display:flex;align-items:center;overflow:hidden;font-style:normal;color:#ffe89a}
+.fc span{padding:0 1.1vw;line-height:1}.fc em{justify-content:center;font-size:3.2vw}
+.fp.now .fc span,.fp.now .fc em{box-shadow:0 0 .9vw #ffd95a88}
+.fc.zero em{color:#ff6b6b}.fc.fresh span,.fc.pop em{animation:flip .4s}@keyframes flip{from{transform:rotateX(90deg)}}
+#ftot{display:flex;justify-content:space-between;align-items:center;font-size:2.7vw;padding:0 1.5vw 1vh}
+#ftot>span:last-child{display:flex;align-items:center;gap:1vw;text-transform:uppercase}
+#ftot b{font-size:5vw;line-height:1;font-weight:900;color:#ffe89a;background:#000;border:.3vw solid #ffd95a;border-radius:.7vw;padding:.4vh 1.6vw;min-width:12vw;text-align:center}
 #off{position:fixed;bottom:0;left:0;right:0;background:var(--ink);color:#fff;text-align:center;padding:1vh;z-index:10}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#x.go{animation:x 1.4s!important}}
 </style></head><body class="lobby">
@@ -59,7 +66,7 @@ main{padding:9vh 2.4vw 3vh;display:flex;flex-direction:column;gap:2.4vh}
 <div id="foot"><div id="bank"></div><div id="marks"></div><div id="pack"></div></div></main>
 <section class="team" id="t1"><h2></h2><b>0</b><span></span></section>
 <div id="cover"><div><h1 id="big"></h1><p id="sub"></p></div><aside><div id="qr"></div><div id="url"></div></aside></div>
-<div id="fast"><header><div><h1>Fast Money</h1><p id="fwho"></p></div><div id="clock"></div></header><div id="rows"></div><div id="ftot"><span id="fmsg"></span><span>Total <b id="fsum">0</b></span></div></div>
+<div id="fast"><header><h1>Fast Money</h1><div id="clock"></div><p id="fwho"></p></header><div id="fq"></div><div id="rows"></div><div id="ftot"><span id="fmsg"></span><span>Total <b id="fsum">0</b></span></div></div>
 <div id="x"></div><div id="off" hidden>Reconnecting to the game…</div>
 <script src="/qrcode.js"></script><script src="/common.js"></script>
 <script>
@@ -70,19 +77,35 @@ for (let i = 0; i < 16; i++) {
 }
 $('lights').innerHTML = `<path d="${wire}" fill="none" stroke="#241a2e" stroke-width="4"/>${bulbs}`;
 
-let endsAt = null;
-const tickClock = () => { if (endsAt !== null) $('clock').textContent = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000)); };
+let endsAt = null, before = '';
+function tickClock() {
+  if (endsAt === null) return $('clock').classList.remove('low');
+  const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
+  $('clock').textContent = left;
+  $('clock').classList.toggle('low', left <= 5);
+}
 setInterval(tickClock, 100);
 function drawFast(s) {
   const f = s.fast;
   endsAt = f && f.stage === 'run' ? Date.now() + f.msLeft : null;
-  if (!f) return;
+  if (!f) { before = ''; return; }
   $('clock').textContent = f.stage === 'ready' ? f.seconds : 0;
   $('clock').style.visibility = ['ready', 'run', 'stop'].includes(f.stage) ? 'visible' : 'hidden';
   tickClock();
   $('fwho').textContent = `${s.teams[f.team].name}, player ${f.player + 1}`;
-  $('rows').innerHTML = f.rows.map(r => `<div class="fr"><p>${r.q ? esc(r.q) : ''}</p>${r.cells.map(c => c
-    ? `<div class="fc said ${c.points === null ? '' : c.points ? 'pts' : 'pts zero'}">${esc(c.text)}<em>${c.points === null ? '' : c.points}</em></div>` : '<div class="fc"></div>').join('')}</div>`).join('');
+  // While answers are being revealed, show the question the newest one belongs to.
+  const at = f.rows.map(r => !!r.cells[f.player]).lastIndexOf(true);
+  $('fq').textContent = f.stage === 'show' && at >= 0 ? f.rows[at].q
+    : f.stage === 'ready' ? 'Get ready!' : f.stage === 'run' ? 'Go!' : f.stage === 'stop' ? 'Survey says…' : '';
+  const now = JSON.stringify(f.rows) + f.player;
+  if (now !== before) {
+    const old = before && $('rows').children.length ? [...document.querySelectorAll('.fc')].map(e => [e.classList.contains('said'), e.classList.contains('pts')]) : [];
+    before = now;
+    $('rows').innerHTML = [0, 1].map(p => `<div class="fp ${f.player === p ? 'now' : ''}"><h3>Player ${p + 1}${p === 0 && f.covered ? ' (hidden)' : ''}</h3>${f.rows.map((r, i) => {
+      const c = r.cells[p], was = old[p * 5 + i] || [], pts = c && c.points !== null;
+      return `<div class="fc ${c ? 'said' : ''} ${pts ? 'pts' : ''} ${pts && !c.points ? 'zero' : ''} ${c && !was[0] ? 'fresh' : ''} ${pts && !was[1] ? 'pop' : ''}"><span>${c ? esc(c.text) : ''}</span><em>${pts ? c.points : ''}</em></div>`;
+    }).join('')}</div>`).join('');
+  }
   $('fsum').textContent = f.total;
   $('fmsg').textContent = f.stage === 'done' ? (f.total >= f.target ? 'Fast Money winners!' : `So close! ${f.target - f.total} short`) : `${f.target} points to win`;
 }
