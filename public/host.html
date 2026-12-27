@@ -137,9 +137,10 @@ for (const t of ['rounds', 'fast', 'speaker']) $('tab' + t).onclick = () => { sh
 // Before the round this picks where questions come from. Once it is set up, it swaps in five new ones.
 $('fmfrom').onclick = e => { const from = e.target.dataset.from; if (from) act(...(s.phase === 'fast' ? ['fastStart', { from }] : ['settings', { fastFrom: from }])); };
 $('fmteam').onclick = () => act('fastTeam', { team: 1 - s.fast.team });
-const FM = { ready: ['Start the clock', 'fastGo'], run: ['Stop the clock', 'fastStop'], stop: ['Reveal first answer', 'fastShow'], show: ['Reveal next answer', 'fastShow'], between: ['Player 2, come on up', 'fastNext'], done: ['Show winner', 'winner'] };
+const FM = { ready: ['Start the clock', 'fastGo'], run: ['Stop the clock', 'fastStop'], stop: ['Reveal first answer', 'fastShow'], show: ['Reveal next answer', 'fastShow'], between: ["Hide player 1's answers", 'fastNext'], recap: ["Reveal player 2's first answer", 'fastShow'], done: ['Show winner', 'winner'] };
 let lastGo = 0;           // a double click must not start and then stop the clock
-$('fmgo').onclick = () => { if (Date.now() - lastGo < 600) return; lastGo = Date.now(); act(FM[s.fast.stage][1]); $('fmgo').blur(); };
+const fmStep = f => (f.stage === 'stop' && f.player ? ["Show player 1's answers", 'fastRecap'] : FM[f.stage]);
+$('fmgo').onclick = () => { if (Date.now() - lastGo < 600) return; lastGo = Date.now(); act(fmStep(s.fast)[1]); $('fmgo').blur(); };
 const picking = () => s.fast && ['run', 'stop'].includes(s.fast.stage);
 function skip() {        // on to the next question without an answer
   const mine = s.fastFull.picks[s.fast.player];
@@ -199,7 +200,7 @@ function drawFast() {
   if (picking()) $('fmqs').children[cur].scrollIntoView({ block: 'nearest' });
   $('fmteam').textContent = `Playing: ${s.teams[f.team].name} (switch)`;
   $('fmteam').hidden = !(f.stage === 'ready' && !f.player);
-  $('fmgo').textContent = f.stage === 'show' && full.shown[f.player] >= 8 ? 'Reveal last answer' : FM[f.stage][0];
+  $('fmgo').textContent = f.stage === 'show' && full.shown[f.player] >= 8 ? 'Reveal last answer' : fmStep(f)[0];
   $('fmgo').disabled = f.stage === 'show' && full.shown[f.player] % 2 === 1;
   $('fmtot').textContent = `Total ${f.total} of ${f.target}`;
   $('fmclock').textContent = f.stage === 'ready' ? f.seconds : f.stage === 'run' ? Math.ceil(f.msLeft / 1000) : 0;
@@ -230,7 +231,7 @@ function hint() {
   const T = i => s.teams[i].name, allUp = s.full && s.revealed.length === s.full.answers.length;
   if (s.phase === 'fast') {
     const f = s.fast, who = `${T(f.team)} player ${f.player + 1}`;
-    return [{ ready: f.player ? `${who}: bring them back in, then start the clock` : `${who} is up. Send player 2 out of the room.`, run: 'Read each question and click what they say. Keys: 1 to 8 for the answer, P to pass.', stop: 'Fix any answers, then reveal them one by one', show: 'Survey says…', between: `${who} is done. Their answers stay hidden while player 2 plays.`, done: f.total >= f.target ? 'They won Fast Money!' : 'Not quite enough this time' }[f.stage], 'fmgo'];
+    return [{ ready: f.player ? `Player 1's answers are hidden on the TV. Bring in player 2, then start the clock.` : `${who} is up. Send player 2 out of the room.`, run: 'Read each question and click what they say. Keys: 1 to 8 for the answer, P to pass.', stop: f.player ? "Fix any answers, then bring player 1's answers back" : 'Fix any answers, then reveal them one by one', recap: "Player 1's answers are back up. Now reveal player 2's.", show: 'Survey says…', between: "Player 1 is done. Hide the answers BEFORE player 2 comes back in.", done: f.total >= f.target ? 'They won Fast Money!' : 'Not quite enough this time' }[f.stage], 'fmgo'];
   }
   if (view === 'fast') return ['Pick the team to set up the round', ''];
   if (!s.full) return ['Pick a pack, then a question', 'next'];

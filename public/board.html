@@ -53,7 +53,7 @@ main{padding:9vh 2.4vw 3vh;display:flex;flex-direction:column;gap:2.4vh}
 .fc span,.fc em{background:linear-gradient(#1b1b1f,#000);border:.22vw solid #ffd95a;border-radius:.5vw;display:flex;align-items:center;overflow:hidden;font-style:normal;color:#ffe89a}
 .fc span{padding:0 1.1vw;line-height:1}.fc em{justify-content:center;font-size:3.2vw}
 .fp.now .fc span,.fp.now .fc em{box-shadow:0 0 .9vw #ffd95a88}
-.fc.zero em{color:#ff6b6b}.fc.fresh span,.fc.pop em{animation:flip .4s}@keyframes flip{from{transform:rotateX(90deg)}}
+.fc.zero em{color:#ff6b6b}.fc.fresh span,.fc.pop em{animation:flip .4s backwards;animation-delay:var(--d,0s)}@keyframes flip{from{transform:rotateX(90deg)}}
 #ftot{display:flex;justify-content:space-between;align-items:center;font-size:2.7vw;padding:0 1.5vw 1vh}
 #ftot>span:last-child{display:flex;align-items:center;gap:1vw;text-transform:uppercase}
 #ftot b{font-size:5vw;line-height:1;font-weight:900;color:#ffe89a;background:#000;border:.3vw solid #ffd95a;border-radius:.7vw;padding:.4vh 1.6vw;min-width:12vw;text-align:center}
@@ -96,14 +96,14 @@ function drawFast(s) {
   // While answers are being revealed, show the question the newest one belongs to.
   const at = f.rows.map(r => !!r.cells[f.player]).lastIndexOf(true);
   $('fq').textContent = f.stage === 'show' && at >= 0 ? f.rows[at].q
-    : f.stage === 'ready' ? 'Get ready!' : f.stage === 'run' ? 'Go!' : f.stage === 'stop' ? 'Survey says…' : '';
+    : f.stage === 'ready' ? 'Get ready!' : f.stage === 'run' ? 'Go!' : f.stage === 'stop' ? 'Survey says…' : f.stage === 'recap' ? "Player 1's answers" : '';
   const now = JSON.stringify(f.rows) + f.player;
   if (now !== before) {
     const old = before && $('rows').children.length ? [...document.querySelectorAll('.fc')].map(e => [e.classList.contains('said'), e.classList.contains('pts')]) : [];
     before = now;
     $('rows').innerHTML = [0, 1].map(p => `<div class="fp ${f.player === p ? 'now' : ''}"><h3>Player ${p + 1}${p === 0 && f.covered ? ' (hidden)' : ''}</h3>${f.rows.map((r, i) => {
       const c = r.cells[p], was = old[p * 5 + i] || [], pts = c && c.points !== null;
-      return `<div class="fc ${c ? 'said' : ''} ${pts ? 'pts' : ''} ${pts && !c.points ? 'zero' : ''} ${c && !was[0] ? 'fresh' : ''} ${pts && !was[1] ? 'pop' : ''}"><span>${c ? esc(c.text) : ''}</span><em>${pts ? c.points : ''}</em></div>`;
+      return `<div class="fc ${c ? 'said' : ''} ${pts ? 'pts' : ''} ${pts && !c.points ? 'zero' : ''} ${c && !was[0] ? 'fresh' : ''} ${pts && !was[1] ? 'pop' : ''}" style="--d:${f.stage === 'recap' ? i * .25 : 0}s"><span>${c ? esc(c.text) : ''}</span><em>${pts ? c.points : ''}</em></div>`;
     }).join('')}</div>`).join('');
   }
   $('fsum').textContent = f.total;

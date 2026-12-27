@@ -28,8 +28,8 @@ function cue(s) {
   if (s.phase === 'steal') return `${T(1 - s.control)} gets one guess to steal`;
   if (s.phase === 'over') return `${s.awarded.points} points to ${T(s.awarded.team)}`;
   if (s.phase === 'fast') return {
-    ready: `${T(f.team)}, player ${f.player + 1}. Wait for the clock.`, run: 'Go! Read them quickly', stop: 'Time! Survey says…', show: 'Survey says…',
-    between: 'Bring in player 2', done: f.total >= f.target ? `${f.total} points. They won!` : `${f.total} points. Not quite!`,
+    ready: `${T(f.team)}, player ${f.player + 1}. Wait for the clock.`, run: 'Go! Read them quickly', stop: 'Time! Survey says…', show: 'Survey says…', recap: "Go over player 1's answers on the TV",
+    between: 'Player 1 is done. Wait for the TV to be hidden.', done: f.total >= f.target ? `${f.total} points. They won!` : `${f.total} points. Not quite!`,
   }[f.stage];
   if (s.phase === 'winner') { const [x, y] = s.teams; return x.score === y.score ? "It's a tie!" : `${(x.score > y.score ? x : y).name} wins!`; }
   return 'Questions will show up here';

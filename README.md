@@ -47,7 +47,9 @@ Starts after the last round for the team in the lead, or any time from the "Fast
 
 1. Pick random kids or grown-up questions, or the current pack, then the team. Send player 2 out of the room. Click "Start the clock": player 1 has 25 seconds for five questions.
 2. Read each question and click what they say (or press 1 to 8). Type anything not listed. P passes.
-3. Reveal the answers one by one, then bring in player 2, who gets 30 seconds and can't repeat an answer.
+3. Reveal player 1's answers one by one, then click "Hide player 1's answers" before player 2 comes back in.
+   Player 2 gets 30 seconds and can't repeat an answer.
+   Then click "Show player 1's answers" and reveal player 2's one by one.
 4. 200 points between them wins. It is a bonus and does not change the team scores.
 
 Made a mistake? Undo steps back. Scores are saved, so you can restart the server safely.

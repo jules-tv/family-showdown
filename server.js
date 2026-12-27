@@ -73,6 +73,7 @@ const lanAddresses = () => {
 // ---------- Fast Money ----------
 // Two players, the same five questions. Stages for each player: ready, run (clock going), stop, show
 // (host reveals one at a time), then "between" after player 1 or "done" after player 2.
+// Player 1's answers are hidden from "between" until "recap", which shows them again before player 2's.
 const FAST_SECONDS = [25, 30];
 const FAST_TARGET = 200;
 // shown[p] counts reveal steps: odd = answer just shown, even = its points are shown too.
@@ -166,7 +167,7 @@ function speakerState() {
     fastAsk: f && {
       qs: f.qs.map(q => q.q), done: f.picks[f.player].map(Boolean),
       // While revealing: the question whose answer is next. Otherwise the first one still open.
-      at: ['stop', 'show'].includes(f.stage) ? Math.min(4, Math.floor(f.shown[f.player] / 2)) : f.picks[f.player].indexOf(null),
+      at: ['stop', 'recap', 'show'].includes(f.stage) ? Math.min(4, Math.floor(f.shown[f.player] / 2)) : f.picks[f.player].indexOf(null),
     },
   };
 }
@@ -332,8 +333,10 @@ const actions = {
     if (pick && first && first.text.toLowerCase() === pick.text.toLowerCase()) { fx('duplicate'); return false; }
     f.picks[f.player][i] = pick;
   }),
-  fastShow: inFast(['stop', 'show'], (f, { points }) => {
+  fastRecap: inFast(['stop'], f => { if (!f.player) return false; f.stage = 'recap'; fx('fastAnswer'); }),
+  fastShow: inFast(['stop', 'recap', 'show'], (f, { points }) => {
     const p = f.player;
+    if (p && f.stage === 'stop') return false;       // player 1's answers come back first
     if (f.shown[p] % 2 && !points) return false;     // its points are already on the way
     f.stage = 'show';
     const n = ++f.shown[p];
